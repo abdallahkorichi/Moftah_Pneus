@@ -1,0 +1,14 @@
+{
+  "name": "eurl-moftah-pneus",
+  "version": "1.0.0",
+  "description": "Tyre Registration & Availability Management Platform for EURL Moftah Pneus",
+  "scripts": {
+    "build": "npm install --prefix backend && npm install --prefix frontend && npm run build --prefix frontend",
+    "start": "node backend/server.js",
+    "seed": "node backend/scripts/seed.js",
+    "test": "node backend/scripts/test-all-backend.js"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}
