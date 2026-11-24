@@ -1,0 +1,170 @@
+'use strict';
+const Tyre = require('../models/Tyre');
+const ActivityLog = require('../models/ActivityLog');
+const { createError } = require('../middleware/errorHandler');
+
+/**
+ * Builds a query object from filter parameters.
+ */
+function buildFilterQuery(filters = {}, publicOnly = false) {
+  const query = {};
+
+  if (publicOnly) {
+    query.isAvailable = true;
+  } else if (filters.isAvailable !== undefined) {
+    query.isAvailable = filters.isAvailable === 'true' || filters.isAvailable === true;
+  }
+
+  if (filters.width) query.width = Number(filters.width);
+  if (filters.aspectRatio) query.aspectRatio = Number(filters.aspectRatio);
+  if (filters.rimDiameter) query.rimDiameter = Number(filters.rimDiameter);
+
+  if (filters.brand) {
+    query.brand = new RegExp(`^${filters.brand.trim()}$`, 'i');
+  }
+
+  if (filters.search) {
+    const s = filters.search.trim();
+    query.$or = [
+      { brand: new RegExp(s, 'i') },
+      { model: new RegExp(s, 'i') },
+      { reference: new RegExp(s, 'i') },
+    ];
+  }
+
+  return query;
+}
+
+/**
+ * Returns available tyres for public view.
+ */
+async function getPublicTyres(filters = {}) {
+  const query = buildFilterQuery(filters, true);
+  return Tyre.find(query).sort({ brand: 1, model: 1 });
+}
+
+/**
+ * Returns a single tyre by ID.
+ */
+async function getTyreById(id, publicOnly = false) {
+  const tyre = await Tyre.findById(id);
+  if (!tyre) {
+    throw createError('Tyre model not found.', 404, 'TYRE_NOT_FOUND');
+  }
+  if (publicOnly && !tyre.isAvailable) {
+    throw createError('This tyre model is no longer available.', 404, 'TYRE_UNAVAILABLE');
+  }
+  return tyre;
+}
+
+/**
+ * Returns all tyres for admin management (including unavailable).
+ */
+async function getAdminTyres(filters = {}) {
+  const query = buildFilterQuery(filters, false);
+  return Tyre.find(query).sort({ createdAt: -1 });
+}
+
+/**
+ * Creates a new tyre model.
+ */
+async function createTyre(data, adminId) {
+  const tyre = await Tyre.create(data);
+
+  await ActivityLog.create({
+    admin: adminId,
+    action: 'TYRE_CREATED',
+    targetType: 'Tyre',
+    targetId: tyre._id,
+    details: {
+      brand: tyre.brand,
+      model: tyre.model,
+      reference: tyre.reference,
+      dimensions: tyre.dimensions,
+    },
+  }).catch((err) => console.error('[TyreService] ActivityLog error:', err.message));
+
+  return tyre;
+}
+
+/**
+ * Updates an existing tyre model.
+ */
+async function updateTyre(id, data, adminId) {
+  const tyre = await Tyre.findById(id);
+  if (!tyre) {
+    throw createError('Tyre model not found.', 404, 'TYRE_NOT_FOUND');
+  }
+
+  const previousData = {
+    brand: tyre.brand,
+    model: tyre.model,
+    width: tyre.width,
+    aspectRatio: tyre.aspectRatio,
+    rimDiameter: tyre.rimDiameter,
+    reference: tyre.reference,
+    isAvailable: tyre.isAvailable,
+  };
+
+  Object.assign(tyre, data);
+  await tyre.save();
+
+  await ActivityLog.create({
+    admin: adminId,
+    action: 'TYRE_UPDATED',
+    targetType: 'Tyre',
+    targetId: tyre._id,
+    details: {
+      before: previousData,
+      after: {
+        brand: tyre.brand,
+        model: tyre.model,
+        width: tyre.width,
+        aspectRatio: tyre.aspectRatio,
+        rimDiameter: tyre.rimDiameter,
+        reference: tyre.reference,
+        isAvailable: tyre.isAvailable,
+      },
+    },
+  }).catch((err) => console.error('[TyreService] ActivityLog error:', err.message));
+
+  return tyre;
+}
+
+/**
+ * Soft deletes / removes a tyre from public availability.
+ * Preserves historical registrations.
+ */
+async function softDeleteTyre(id, adminId) {
+  const tyre = await Tyre.findById(id);
+  if (!tyre) {
+    throw createError('Tyre model not found.', 404, 'TYRE_NOT_FOUND');
+  }
+
+  tyre.isAvailable = false;
+  await tyre.save();
+
+  await ActivityLog.create({
+    admin: adminId,
+    action: 'TYRE_REMOVED',
+    targetType: 'Tyre',
+    targetId: tyre._id,
+    details: {
+      brand: tyre.brand,
+      model: tyre.model,
+      reference: tyre.reference,
+      dimensions: tyre.dimensions,
+    },
+  }).catch((err) => console.error('[TyreService] ActivityLog error:', err.message));
+
+  return tyre;
+}
+
+module.exports = {
+  getPublicTyres,
+  getTyreById,
+  getAdminTyres,
+  createTyre,
+  updateTyre,
+  softDeleteTyre,
+};
