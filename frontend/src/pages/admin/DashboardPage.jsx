@@ -2,11 +2,9 @@ import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
-  Users,
   Disc3,
   CalendarDays,
   ClipboardList,
-  AlertTriangle,
   ArrowRight,
   ArrowLeft,
   CalendarCheck,
@@ -20,6 +18,7 @@ export default function DashboardPage() {
 
   const isRtl = i18n.language === 'ar';
   const ArrowIcon = isRtl ? ArrowLeft : ArrowRight;
+  const dateLocale = i18n.language === 'ar' ? 'ar-DZ' : i18n.language === 'en' ? 'en-GB' : 'fr-FR';
 
   useEffect(() => {
     async function fetchDashboard() {
@@ -51,7 +50,7 @@ export default function DashboardPage() {
       {/* Page Title */}
       <div>
         <h1 className="text-2xl font-extrabold text-gray-900">{t('admin.dashboard')}</h1>
-        <p className="text-xs text-gray-500 mt-1">Supervision globale en temps réel</p>
+        <p className="text-xs text-gray-500 mt-1">{t('admin.dashboardSubtitle')}</p>
       </div>
 
       {/* Active Period Status Banner */}
@@ -78,11 +77,14 @@ export default function DashboardPage() {
               </span>
             </div>
             <h2 className="text-lg font-extrabold mt-0.5">
-              {activePeriod ? activePeriod.name : 'Aucune période active'}
+              {activePeriod ? activePeriod.name : t('admin.noActivePeriod')}
             </h2>
             {activePeriod?.openedAt && (
               <p className="text-xs opacity-75">
-                Ouverte le {new Date(activePeriod.openedAt).toLocaleDateString()} par {activePeriod.openedBy?.fullName}
+                {t('admin.openedOnBy', {
+                  date: new Date(activePeriod.openedAt).toLocaleDateString(dateLocale),
+                  name: activePeriod.openedBy?.fullName || '',
+                })}
               </p>
             )}
           </div>
@@ -92,7 +94,7 @@ export default function DashboardPage() {
           to="/admin/periods"
           className="px-4 py-2 bg-white rounded-xl text-xs font-bold shadow-xs hover:shadow-md transition-all border border-gray-200 text-gray-800"
         >
-          Gérer les périodes
+          {t('admin.managePeriods')}
         </Link>
       </div>
 
@@ -143,7 +145,7 @@ export default function DashboardPage() {
             <Disc3 className="w-6 h-6" />
           </div>
           <div>
-            <p className="text-xs font-medium text-gray-500">Total modèles catalogue</p>
+            <p className="text-xs font-medium text-gray-500">{t('admin.statTotalTyres')}</p>
             <p className="text-2xl font-black text-gray-900 mt-0.5">
               {stats?.counts?.totalTyres ?? 0}
             </p>
@@ -159,7 +161,7 @@ export default function DashboardPage() {
             to="/admin/registrations"
             className="text-xs font-bold text-brand-red hover:text-brand-red-hover inline-flex items-center gap-1"
           >
-            <span>Voir tout</span>
+            <span>{t('admin.viewAll')}</span>
             <ArrowIcon className="w-3.5 h-3.5" />
           </Link>
         </div>
@@ -168,11 +170,11 @@ export default function DashboardPage() {
           <table className="w-full text-start text-sm">
             <thead className="bg-gray-50 text-gray-500 text-xs uppercase font-semibold">
               <tr>
-                <th className="px-5 py-3 text-start">Client</th>
-                <th className="px-5 py-3 text-start">Matricule</th>
-                <th className="px-5 py-3 text-start">Téléphone</th>
-                <th className="px-5 py-3 text-start">Pneu sélectionné</th>
-                <th className="px-5 py-3 text-start">Date</th>
+                <th className="px-5 py-3 text-start">{t('admin.colClient')}</th>
+                <th className="px-5 py-3 text-start">{t('admin.colMatricule')}</th>
+                <th className="px-5 py-3 text-start">{t('admin.colPhone')}</th>
+                <th className="px-5 py-3 text-start">{t('admin.colTyre')}</th>
+                <th className="px-5 py-3 text-start">{t('admin.date')}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100 font-medium">
@@ -181,20 +183,20 @@ export default function DashboardPage() {
                   <tr key={reg._id} className="hover:bg-gray-50/70 transition-colors">
                     <td className="px-5 py-3.5 text-gray-900 font-bold">{reg.fullName}</td>
                     <td className="px-5 py-3.5 font-mono font-bold text-gray-800 uppercase">{reg.vehicleRegistration}</td>
-                    <td className="px-5 py-3.5 text-gray-600">{reg.phoneNumber}</td>
+                    <td className="px-5 py-3.5 text-gray-600" dir="ltr">{reg.phoneNumber}</td>
                     <td className="px-5 py-3.5">
                       <span className="font-bold text-gray-900">{reg.tyreSnapshot?.brand}</span>{' '}
                       <span className="text-brand-red font-mono text-xs">{reg.tyreSnapshot?.dimensions}</span>
                     </td>
                     <td className="px-5 py-3.5 text-xs text-gray-400">
-                      {new Date(reg.registeredAt).toLocaleString()}
+                      {new Date(reg.registeredAt).toLocaleString(dateLocale)}
                     </td>
                   </tr>
                 ))
               ) : (
                 <tr>
                   <td colSpan={5} className="px-5 py-8 text-center text-xs text-gray-400">
-                    Aucun enregistrement pour le moment.
+                    {t('admin.noRegistrationsYet')}
                   </td>
                 </tr>
               )}

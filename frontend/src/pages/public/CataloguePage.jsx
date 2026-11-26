@@ -99,7 +99,7 @@ export default function CataloguePage() {
                   onClick={clearFilters}
                   className="text-xs font-semibold text-gray-500 hover:text-brand-red underline cursor-pointer"
                 >
-                  Effacer les filtres
+                  {t('catalogue.clearFilters')}
                 </button>
               )}
             </div>
@@ -202,9 +202,6 @@ export default function CataloguePage() {
                         <span className="text-[11px] font-black uppercase text-gray-600 bg-gray-100 px-2 py-0.5 rounded-md tracking-wider">
                           {tyre.brand}
                         </span>
-                        <span className="text-xs text-gray-400 font-mono">
-                          {tyre.reference}
-                        </span>
                       </div>
                       <h3 className="text-sm sm:text-base font-bold text-gray-900">
                         {tyre.model}
@@ -239,7 +236,7 @@ export default function CataloguePage() {
                   onClick={clearFilters}
                   className="text-xs font-semibold text-brand-red hover:underline"
                 >
-                  Effacer les filtres
+                  {t('catalogue.clearFilters')}
                 </button>
               </div>
             )}

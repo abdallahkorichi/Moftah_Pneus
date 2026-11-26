@@ -1,10 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Users, UserPlus, Trash2, AlertTriangle, X } from 'lucide-react';
+import { UserPlus, Trash2, AlertTriangle, X } from 'lucide-react';
 import api from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
 
-function ConfirmModal({ title, message, confirmLabel = 'Supprimer', onConfirm, onCancel, loading }) {
+function ConfirmModal({ title, message, confirmLabel, cancelLabel, loadingLabel, onConfirm, onCancel, loading }) {
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
       <div className="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl space-y-5 text-center">
@@ -17,14 +17,14 @@ function ConfirmModal({ title, message, confirmLabel = 'Supprimer', onConfirm, o
         </div>
         <div className="flex justify-center gap-3 pt-2">
           <button onClick={onCancel} className="px-4 py-2 rounded-xl border border-gray-300 text-xs font-bold text-gray-700 hover:bg-gray-50">
-            Annuler
+            {cancelLabel}
           </button>
           <button
             onClick={onConfirm}
             disabled={loading}
             className="px-5 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-bold shadow-xs cursor-pointer"
           >
-            {loading ? 'Suppression...' : confirmLabel}
+            {loading ? loadingLabel : confirmLabel}
           </button>
         </div>
       </div>
@@ -33,10 +33,12 @@ function ConfirmModal({ title, message, confirmLabel = 'Supprimer', onConfirm, o
 }
 
 export default function AdminUsersPage() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { admin: currentAdmin } = useAuth();
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
+
+  const dateLocale = i18n.language === 'ar' ? 'ar-DZ' : i18n.language === 'en' ? 'en-GB' : 'fr-FR';
 
   // Create Modal
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -72,7 +74,12 @@ export default function AdminUsersPage() {
       setCreateForm({ fullName: '', email: '', password: '', role: 'admin' });
       fetchUsers();
     } catch (err) {
-      setCreateError(err.response?.data?.message || 'Erreur lors de la création.');
+      const code = err.response?.data?.code;
+      if (code === 'EMAIL_EXISTS') {
+        setCreateError(t('admin.errEmailExists'));
+      } else {
+        setCreateError(err.response?.data?.errors?.[0]?.message || err.response?.data?.message || t('admin.errCreateUser'));
+      }
     } finally {
       setSaving(false);
     }
@@ -80,14 +87,14 @@ export default function AdminUsersPage() {
 
   const handleToggleStatus = async (user) => {
     if (user._id === currentAdmin?._id) {
-      alert('Vous ne pouvez pas désactiver votre propre compte.');
+      alert(t('admin.cannotDeactivateSelf'));
       return;
     }
     try {
       await api.patch(`/admin/users/${user._id}/status`, { isActive: !user.isActive });
       fetchUsers();
     } catch (err) {
-      alert(err.response?.data?.message || 'Erreur lors de la mise à jour.');
+      alert(err.response?.data?.message || t('admin.errUpdate'));
     }
   };
 
@@ -99,7 +106,7 @@ export default function AdminUsersPage() {
       setDeleteTarget(null);
       fetchUsers();
     } catch (err) {
-      alert(err.response?.data?.message || 'Erreur lors de la suppression.');
+      alert(err.response?.data?.message || t('admin.errDelete'));
     } finally {
       setDeleting(false);
     }
@@ -112,7 +119,7 @@ export default function AdminUsersPage() {
         <div>
           <h1 className="text-2xl font-extrabold text-gray-900">{t('admin.users')}</h1>
           <p className="text-xs text-gray-500 mt-0.5">
-            Gestion des comptes d'administration (Rôle Propriétaire uniquement)
+            {t('admin.usersSubtitle')}
           </p>
         </div>
         <button
@@ -130,17 +137,17 @@ export default function AdminUsersPage() {
           <table className="w-full text-start text-sm">
             <thead className="bg-gray-50 text-gray-500 text-xs uppercase font-semibold">
               <tr>
-                <th className="px-5 py-3 text-start">Nom & Prénom</th>
-                <th className="px-5 py-3 text-start">Email</th>
-                <th className="px-5 py-3 text-start">Rôle</th>
-                <th className="px-5 py-3 text-start">Statut</th>
-                <th className="px-5 py-3 text-start">Créé le</th>
+                <th className="px-5 py-3 text-start">{t('admin.colFullName')}</th>
+                <th className="px-5 py-3 text-start">{t('admin.email')}</th>
+                <th className="px-5 py-3 text-start">{t('admin.colRole')}</th>
+                <th className="px-5 py-3 text-start">{t('admin.status')}</th>
+                <th className="px-5 py-3 text-start">{t('admin.colCreatedAt')}</th>
                 <th className="px-5 py-3 text-end">{t('admin.actions')}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100 font-medium">
               {loading ? (
-                <tr><td colSpan={6} className="py-12 text-center text-xs text-gray-400">Chargement des administrateurs...</td></tr>
+                <tr><td colSpan={6} className="py-12 text-center text-xs text-gray-400">{t('common.loading')}</td></tr>
               ) : users.length > 0 ? (
                 users.map((u) => (
                   <tr key={u._id} className="hover:bg-gray-50/70 transition-colors">
@@ -152,19 +159,18 @@ export default function AdminUsersPage() {
                           ? 'bg-purple-50 text-purple-700 border border-purple-200'
                           : 'bg-blue-50 text-blue-700 border border-blue-200'
                       }`}>
-                        {u.role === 'owner' ? 'Super Admin' : 'Admin'}
+                        {u.role === 'owner' ? t('admin.roleOwner') : t('admin.roleAdmin')}
                       </span>
                     </td>
                     <td className="px-5 py-3.5">
                       <span className={`px-2 py-0.5 rounded-full text-[11px] font-bold ${u.isActive ? 'bg-emerald-50 text-emerald-700' : 'bg-red-50 text-red-700'}`}>
-                        {u.isActive ? 'Actif' : 'Désactivé'}
+                        {u.isActive ? t('admin.userActive') : t('admin.userInactive')}
                       </span>
                     </td>
-                    <td className="px-5 py-3.5 text-xs text-gray-400">{new Date(u.createdAt).toLocaleDateString()}</td>
+                    <td className="px-5 py-3.5 text-xs text-gray-400">{new Date(u.createdAt).toLocaleDateString(dateLocale)}</td>
                     <td className="px-5 py-3.5 text-end space-x-1 rtl:space-x-reverse">
                       {u._id !== currentAdmin?._id && (
                         <>
-                          {/* Toggle status */}
                           <button
                             onClick={() => handleToggleStatus(u)}
                             className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
@@ -173,14 +179,13 @@ export default function AdminUsersPage() {
                                 : 'bg-emerald-50 text-emerald-600 hover:bg-emerald-100'
                             }`}
                           >
-                            {u.isActive ? 'Désactiver' : 'Activer'}
+                            {u.isActive ? t('admin.deactivate') : t('admin.activate')}
                           </button>
-                          {/* Delete (only non-owner accounts) */}
                           {u.role !== 'owner' && (
                             <button
                               onClick={() => setDeleteTarget(u)}
                               className="p-1.5 text-gray-400 hover:text-red-600 rounded-lg hover:bg-red-50 transition-colors"
-                              title="Supprimer définitivement"
+                              title={t('admin.deletePermanent')}
                             >
                               <Trash2 className="w-4 h-4" />
                             </button>
@@ -191,7 +196,7 @@ export default function AdminUsersPage() {
                   </tr>
                 ))
               ) : (
-                <tr><td colSpan={6} className="py-12 text-center text-xs text-gray-400">Aucun administrateur trouvé.</td></tr>
+                <tr><td colSpan={6} className="py-12 text-center text-xs text-gray-400">{t('admin.noUsersFound')}</td></tr>
               )}
             </tbody>
           </table>
@@ -201,9 +206,11 @@ export default function AdminUsersPage() {
       {/* Confirm Delete Admin */}
       {deleteTarget && (
         <ConfirmModal
-          title="Supprimer ce compte administrateur ?"
-          message={`Vous êtes sur le point de supprimer définitivement le compte de "${deleteTarget.fullName}" (${deleteTarget.email}). Cette action est irréversible.`}
-          confirmLabel="Oui, supprimer le compte"
+          title={t('admin.deleteUserTitle')}
+          message={t('admin.deleteUserMessage', { name: deleteTarget.fullName, email: deleteTarget.email })}
+          confirmLabel={t('admin.deleteUserConfirm')}
+          cancelLabel={t('admin.cancel')}
+          loadingLabel={t('admin.deleting')}
           onConfirm={handleDelete}
           onCancel={() => setDeleteTarget(null)}
           loading={deleting}
@@ -223,44 +230,44 @@ export default function AdminUsersPage() {
             )}
             <form onSubmit={handleCreate} className="space-y-4">
               <div>
-                <label className="block text-xs font-bold text-gray-700 uppercase mb-1">Nom complet *</label>
+                <label className="block text-xs font-bold text-gray-700 uppercase mb-1">{t('register.fullName')} *</label>
                 <input
                   type="text" required
                   value={createForm.fullName}
                   onChange={(e) => setCreateForm({ ...createForm, fullName: e.target.value })}
-                  placeholder="ex: Fatima Zahra"
+                  placeholder={t('register.fullNamePlaceholder')}
                   className="w-full bg-gray-50 border border-gray-300 rounded-xl px-3 py-2 text-sm"
                 />
               </div>
               <div>
-                <label className="block text-xs font-bold text-gray-700 uppercase mb-1">Adresse Email *</label>
+                <label className="block text-xs font-bold text-gray-700 uppercase mb-1">{t('admin.email')} *</label>
                 <input
                   type="email" required
                   value={createForm.email}
                   onChange={(e) => setCreateForm({ ...createForm, email: e.target.value })}
-                  placeholder="ex: fatima@moftahpneus.dz"
+                  placeholder="ex: admin@moftahpneus.dz"
                   className="w-full bg-gray-50 border border-gray-300 rounded-xl px-3 py-2 text-sm"
                 />
               </div>
               <div>
-                <label className="block text-xs font-bold text-gray-700 uppercase mb-1">Mot de passe temporaire *</label>
+                <label className="block text-xs font-bold text-gray-700 uppercase mb-1">{t('admin.tempPasswordLabel')} *</label>
                 <input
                   type="password" required minLength={8}
                   value={createForm.password}
                   onChange={(e) => setCreateForm({ ...createForm, password: e.target.value })}
-                  placeholder="Minimum 8 caractères"
+                  placeholder={t('admin.min8CharsPlaceholder')}
                   className="w-full bg-gray-50 border border-gray-300 rounded-xl px-3 py-2 text-sm"
                 />
               </div>
               <div>
-                <label className="block text-xs font-bold text-gray-700 uppercase mb-1">Rôle *</label>
+                <label className="block text-xs font-bold text-gray-700 uppercase mb-1">{t('admin.colRole')} *</label>
                 <select
                   value={createForm.role}
                   onChange={(e) => setCreateForm({ ...createForm, role: e.target.value })}
                   className="w-full bg-gray-50 border border-gray-300 rounded-xl px-3 py-2 text-sm"
                 >
-                  <option value="admin">Administrateur régulier</option>
-                  <option value="owner">Propriétaire (Super Admin)</option>
+                  <option value="admin">{t('admin.roleAdminOption')}</option>
+                  <option value="owner">{t('admin.roleOwnerOption')}</option>
                 </select>
               </div>
               <div className="flex justify-end gap-3 pt-3 border-t border-gray-100">
@@ -268,7 +275,7 @@ export default function AdminUsersPage() {
                   {t('admin.cancel')}
                 </button>
                 <button type="submit" disabled={saving} className="px-5 py-2 rounded-xl bg-brand-red hover:bg-brand-red-hover text-white text-xs font-bold shadow-xs cursor-pointer">
-                  {saving ? 'Création...' : 'Créer le compte'}
+                  {saving ? t('admin.creatingUser') : t('admin.createUserBtn')}
                 </button>
               </div>
             </form>

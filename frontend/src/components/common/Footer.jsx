@@ -24,7 +24,7 @@ export default function Footer() {
             </p>
             <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-[11px] font-semibold">
               <ShieldCheck className="w-3.5 h-3.5" />
-              <span>Plateforme Officielle Agréée</span>
+              <span>{t('footer.certifiedPlatform')}</span>
             </div>
           </div>
 
@@ -37,7 +37,7 @@ export default function Footer() {
               <MapPin className="w-4 h-4 text-brand-red flex-shrink-0 mt-0.5" />
               <div>
                 <p className="font-semibold text-gray-200">{t('footer.locationValue')}</p>
-                <p className="text-[11px] text-gray-500 mt-0.5">Algérie</p>
+                <p className="text-[11px] text-gray-500 mt-0.5">{t('footer.country')}</p>
               </div>
             </div>
             <div className="flex items-center gap-3 text-xs text-gray-400 pt-1">
@@ -73,7 +73,7 @@ export default function Footer() {
           {/* Col 4: Quick links & Navigation */}
           <div className="space-y-3">
             <h4 className="text-sm font-bold uppercase tracking-wider text-white border-b border-gray-800 pb-2">
-              Navigation
+              {t('footer.navigationTitle')}
             </h4>
             <ul className="space-y-2 text-xs">
               <li>
@@ -98,7 +98,7 @@ export default function Footer() {
         {/* Bottom copyright line */}
         <div className="mt-12 pt-6 border-t border-gray-800/80 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-gray-500">
           <p>© {currentYear} EURL MOFTAH PNEUS. {t('common.footerRights')}</p>
-          <p>Algérie • Plateforme Officielle de Disponibilité des Pneus</p>
+          <p>{t('footer.bottomTagline')}</p>
         </div>
       </div>
     </footer>

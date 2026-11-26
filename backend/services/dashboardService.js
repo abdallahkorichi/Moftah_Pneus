@@ -29,7 +29,7 @@ async function getDashboardStats() {
     Registration.find()
       .sort({ registeredAt: -1 })
       .limit(5)
-      .populate('tyre', 'brand model dimensions reference')
+      .populate('tyre', 'brand model dimensions')
       .populate('period', 'name status'),
   ]);
 

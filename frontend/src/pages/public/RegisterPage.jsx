@@ -147,11 +147,17 @@ export default function RegisterPage() {
       } else if (code === 'NO_ACTIVE_PERIOD') {
         setErrorMsg(t('catalogue.noActivePeriodBanner'));
       } else if (code === 'TYRE_UNAVAILABLE') {
-        setErrorMsg("Ce modèle de pneu n'est plus disponible.");
-      } else if (err.response?.data?.errors?.[0]?.message) {
-        setErrorMsg(err.response.data.errors[0].message);
+        setErrorMsg(t('register.tyreUnavailable'));
+      } else if (code === 'RATE_LIMIT_EXCEEDED') {
+        setErrorMsg(t('register.errRateLimit'));
+      } else if (err.response?.data?.errors?.[0]) {
+        const firstErr = err.response.data.errors[0];
+        if (firstErr.field === 'phoneNumber') setErrorMsg(t('register.errInvalidPhone'));
+        else if (firstErr.field === 'vehicleRegistration') setErrorMsg(t('register.errInvalidMatricule'));
+        else if (firstErr.field === 'fullName') setErrorMsg(t('register.errInvalidFullName'));
+        else setErrorMsg(firstErr.message || t('common.error'));
       } else {
-        setErrorMsg(err.response?.data?.message || t('common.error'));
+        setErrorMsg(t('common.error'));
       }
     } finally {
       setSubmitting(false);
@@ -177,8 +183,8 @@ export default function RegisterPage() {
           </div>
 
           <div className="bg-gray-50 rounded-2xl p-4 text-xs text-gray-500 border border-gray-200 text-start space-y-1">
-            <p><span className="font-bold text-gray-700">Véhicule :</span> <span className="font-mono font-bold text-gray-900">{submittedMatricule}</span></p>
-            <p><span className="font-bold text-gray-700">Pneu :</span> {selectedTyre?.brand} {selectedTyre?.model} ({selectedTyre?.dimensions})</p>
+            <p><span className="font-bold text-gray-700">{t('register.vehicleLabel')}</span> <span className="font-mono font-bold text-gray-900">{submittedMatricule}</span></p>
+            <p><span className="font-bold text-gray-700">{t('register.tyreLabel')}</span> {selectedTyre?.brand} {selectedTyre?.model} ({selectedTyre?.dimensions})</p>
           </div>
 
           <Link
@@ -260,7 +266,7 @@ export default function RegisterPage() {
             <p className="font-bold">
               {errorCode === 'DUPLICATE_REGISTRATION'
                 ? t('register.duplicateTitle')
-                : 'Attention'}
+                : t('common.warning')}
             </p>
             <p>{errorMsg}</p>
           </div>
@@ -294,7 +300,7 @@ export default function RegisterPage() {
               <span>{t('register.matricule')}</span>
               <span className="text-red-500">*</span>
             </label>
-            <span className="text-[11px] text-gray-400 font-medium">Format officiel (3 blocs)</span>
+            <span className="text-[11px] text-gray-400 font-medium">{t('register.matriculeFormatBadge')}</span>
           </div>
 
           {/* 3-Box Container styled like an Algerian license plate */}
@@ -398,7 +404,7 @@ export default function RegisterPage() {
             placeholder={t('register.phonePlaceholder')}
             className="w-full bg-gray-50 border border-gray-300 rounded-xl px-4 py-3 text-sm text-gray-900 font-medium focus:ring-2 focus:ring-brand-red focus:border-brand-red outline-hidden transition-all"
           />
-          <p className="text-[11px] text-gray-400">Format accepté : 05XXXXXXXX / 06XXXXXXXX / 07XXXXXXXX</p>
+          <p className="text-[11px] text-gray-400">{t('register.phoneFormatHelp')}</p>
         </div>
 
         {/* Submit Button */}

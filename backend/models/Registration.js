@@ -18,7 +18,6 @@ const tyreSnapshotSchema = new mongoose.Schema(
     rimDiameter: { type: Number, required: true },
     // Pre-formatted string stored for fast display without recomputing
     dimensions:  { type: String, required: true }, // e.g. "145/70 R13"
-    reference:   { type: String, required: true },
   },
   { _id: false }
 );

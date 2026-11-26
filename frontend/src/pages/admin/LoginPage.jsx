@@ -33,13 +33,13 @@ export default function LoginPage() {
     } catch (err) {
       const code = err.response?.data?.code;
       if (code === 'INVALID_CREDENTIALS') {
-        setError('Email ou mot de passe incorrect.');
+        setError(t('admin.errInvalidCredentials'));
       } else if (code === 'ACCOUNT_DEACTIVATED') {
-        setError('Ce compte administrateur a été désactivé.');
+        setError(t('admin.errAccountDeactivated'));
       } else if (code === 'RATE_LIMIT_EXCEEDED') {
-        setError('Trop de tentatives. Veuillez patienter 15 minutes.');
+        setError(t('admin.errRateLimit'));
       } else {
-        setError(err.response?.data?.message || 'Erreur lors de la connexion.');
+        setError(err.response?.data?.message || t('admin.errLoginGeneric'));
       }
     } finally {
       setLoading(false);

@@ -22,11 +22,12 @@ i18n
     },
   });
 
-// Apply document language and direction
+// Apply document language, direction and page title
 export function applyDirection(lang) {
   const isRtl = lang === 'ar';
   document.documentElement.setAttribute('dir', isRtl ? 'rtl' : 'ltr');
   document.documentElement.setAttribute('lang', lang);
+  document.title = i18n.t('common.pageTitle');
   localStorage.setItem('moftah_pneus_lang', lang);
 }
 

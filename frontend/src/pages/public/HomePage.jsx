@@ -48,7 +48,7 @@ export default function HomePage() {
           {periodStatus?.isActive ? (
             <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 text-xs font-semibold backdrop-blur-xs">
               <CalendarCheck className="w-4 h-4 text-emerald-400" />
-              <span>{periodStatus.name} • Inscriptions Ouvertes</span>
+              <span>{periodStatus.name} • {t('home.registrationsOpen')}</span>
             </div>
           ) : (
             <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-amber-500/20 border border-amber-500/40 text-amber-300 text-xs font-semibold backdrop-blur-xs">
@@ -186,7 +186,6 @@ export default function HomePage() {
                         {tyre.dimensions}
                       </p>
                     </div>
-                    <p className="text-xs text-gray-400 font-mono">Réf: {tyre.reference}</p>
                   </div>
                   <Link
                     to={`/register?tyreId=${tyre._id}`}

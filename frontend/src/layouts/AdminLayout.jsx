@@ -44,7 +44,7 @@ export default function AdminLayout() {
       <div className="md:hidden bg-brand-dark text-white px-4 py-3 flex items-center justify-between sticky top-0 z-50 shadow-md">
         <div className="flex items-center gap-2">
           <img src={logoImg} alt="Moftah Pneus" className="h-8 w-auto brightness-200" />
-          <span className="font-bold text-sm tracking-wide">ADMIN</span>
+          <span className="font-bold text-sm tracking-wide">{t('admin.adminLabel')}</span>
         </div>
         <div className="flex items-center gap-2">
           <LanguageSelector />
@@ -69,7 +69,7 @@ export default function AdminLayout() {
           <div>
             <h1 className="font-extrabold text-sm text-white tracking-wider">MOFTAH PNEUS</h1>
             <p className="text-[10px] text-red-400 font-semibold uppercase tracking-wider">
-              {isOwner ? 'Super Admin' : 'Admin'}
+              {isOwner ? t('admin.roleOwner') : t('admin.roleAdmin')}
             </p>
           </div>
         </div>
@@ -124,7 +124,9 @@ export default function AdminLayout() {
         <header className="hidden md:flex bg-white border-b border-gray-200 h-16 px-6 items-center justify-between sticky top-0 z-30 shadow-xs">
           <div className="flex items-center gap-2 text-xs text-gray-500">
             <ShieldCheck className="w-4 h-4 text-emerald-600" />
-            <span>Session sécurisée ({admin?.role})</span>
+            <span>
+              {t('admin.secureSession')} ({admin?.role === 'owner' ? t('admin.roleOwner') : t('admin.roleAdmin')})
+            </span>
           </div>
           <div className="flex items-center gap-4">
             <LanguageSelector />

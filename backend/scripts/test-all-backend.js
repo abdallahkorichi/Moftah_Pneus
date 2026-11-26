@@ -150,7 +150,6 @@ async function runAllTests() {
         width: 145,
         aspectRatio: 70,
         rimDiameter: 13,
-        reference: 'EC6-14570R13',
         description: 'Fuel-efficient tyre for passenger cars',
       }, ownerJar);
       assert.strictEqual(r.status, 201);
@@ -168,7 +167,6 @@ async function runAllTests() {
         width: 155,
         aspectRatio: 65,
         rimDiameter: 14,
-        reference: 'SL3-15565R14',
       }, ownerJar);
       assert.strictEqual(r.status, 201);
       tyre2Id = r.body.data._id;

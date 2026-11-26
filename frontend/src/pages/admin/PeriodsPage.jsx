@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { CalendarDays, Plus, Lock, Archive, AlertTriangle, Trash2, X } from 'lucide-react';
 import api from '../../services/api';
 
-function ConfirmModal({ title, message, confirmLabel = 'Confirmer', danger = true, onConfirm, onCancel, loading }) {
+function ConfirmModal({ title, message, confirmLabel, cancelLabel, loadingLabel, danger = true, onConfirm, onCancel, loading }) {
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
       <div className="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl space-y-5 text-center">
@@ -16,14 +16,14 @@ function ConfirmModal({ title, message, confirmLabel = 'Confirmer', danger = tru
         </div>
         <div className="flex justify-center gap-3 pt-2">
           <button onClick={onCancel} className="px-4 py-2 rounded-xl border border-gray-300 text-xs font-bold text-gray-700 hover:bg-gray-50">
-            Annuler
+            {cancelLabel}
           </button>
           <button
             onClick={onConfirm}
             disabled={loading}
             className={`px-5 py-2 rounded-xl text-white text-xs font-bold shadow-xs cursor-pointer ${danger ? 'bg-red-600 hover:bg-red-700' : 'bg-amber-600 hover:bg-amber-700'}`}
           >
-            {loading ? 'En cours...' : confirmLabel}
+            {loading ? loadingLabel : confirmLabel}
           </button>
         </div>
       </div>
@@ -32,9 +32,11 @@ function ConfirmModal({ title, message, confirmLabel = 'Confirmer', danger = tru
 }
 
 export default function PeriodsPage() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [periods, setPeriods] = useState([]);
   const [loading, setLoading] = useState(true);
+
+  const dateLocale = i18n.language === 'ar' ? 'ar-DZ' : i18n.language === 'en' ? 'en-GB' : 'fr-FR';
 
   // Open Period Modal
   const [openModalOpen, setOpenModalOpen] = useState(false);
@@ -80,9 +82,9 @@ export default function PeriodsPage() {
       fetchPeriods();
     } catch (err) {
       if (err.response?.data?.code === 'ACTIVE_PERIOD_EXISTS') {
-        setOpenError('Une période d\'inscription est déjà active. Veuillez la fermer avant d\'en ouvrir une nouvelle.');
+        setOpenError(t('admin.errActivePeriodExists'));
       } else {
-        setOpenError(err.response?.data?.message || 'Erreur lors de l\'ouverture.');
+        setOpenError(err.response?.data?.message || t('admin.errOpenPeriod'));
       }
     } finally {
       setOpening(false);
@@ -97,7 +99,7 @@ export default function PeriodsPage() {
       setCloseModalPeriod(null);
       fetchPeriods();
     } catch (err) {
-      alert(err.response?.data?.message || 'Erreur lors de la fermeture.');
+      alert(err.response?.data?.message || t('admin.errClosePeriod'));
     } finally {
       setClosing(false);
     }
@@ -111,7 +113,11 @@ export default function PeriodsPage() {
       setDeleteTarget(null);
       fetchPeriods();
     } catch (err) {
-      alert(err.response?.data?.message || 'Erreur lors de la suppression.');
+      if (err.response?.data?.code === 'CANNOT_DELETE_ACTIVE_PERIOD') {
+        alert(t('admin.errCannotDeleteActivePeriod'));
+      } else {
+        alert(err.response?.data?.message || t('admin.errDelete'));
+      }
     } finally {
       setDeleting(false);
     }
@@ -139,7 +145,7 @@ export default function PeriodsPage() {
         <div>
           <h1 className="text-2xl font-extrabold text-gray-900">{t('admin.periods')}</h1>
           <p className="text-xs text-gray-500 mt-0.5">
-            Gestion des périodes d'inscription et conservation des archives
+            {t('admin.periodsSubtitle')}
           </p>
         </div>
         {!activePeriod && (
@@ -162,11 +168,14 @@ export default function PeriodsPage() {
             </div>
             <div>
               <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-emerald-200 text-emerald-900">
-                Période Active en Cours
+                {t('admin.activePeriodBadge')}
               </span>
               <h3 className="text-lg font-black text-gray-900 mt-1">{activePeriod.name}</h3>
               <p className="text-xs text-emerald-800 opacity-90 mt-0.5">
-                Ouverte le {new Date(activePeriod.openedAt).toLocaleString()} par {activePeriod.openedBy?.fullName}
+                {t('admin.openedOnBy', {
+                  date: new Date(activePeriod.openedAt).toLocaleString(dateLocale),
+                  name: activePeriod.openedBy?.fullName || '',
+                })}
               </p>
             </div>
           </div>
@@ -183,22 +192,22 @@ export default function PeriodsPage() {
       {/* All Periods Table */}
       <div className="bg-white rounded-2xl border border-gray-200 shadow-xs overflow-hidden">
         <div className="p-5 border-b border-gray-100">
-          <h3 className="font-bold text-base text-gray-900">Historique des Périodes</h3>
+          <h3 className="font-bold text-base text-gray-900">{t('admin.periodsHistory')}</h3>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-start text-sm">
             <thead className="bg-gray-50 text-gray-500 text-xs uppercase font-semibold">
               <tr>
-                <th className="px-5 py-3 text-start">Nom de la période</th>
-                <th className="px-5 py-3 text-start">Statut</th>
-                <th className="px-5 py-3 text-start">Date d'ouverture</th>
-                <th className="px-5 py-3 text-start">Date de fermeture</th>
+                <th className="px-5 py-3 text-start">{t('admin.colPeriodName')}</th>
+                <th className="px-5 py-3 text-start">{t('admin.status')}</th>
+                <th className="px-5 py-3 text-start">{t('admin.colOpenedAt')}</th>
+                <th className="px-5 py-3 text-start">{t('admin.colClosedAt')}</th>
                 <th className="px-5 py-3 text-end">{t('admin.actions')}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100 font-medium">
               {loading ? (
-                <tr><td colSpan={5} className="py-12 text-center text-xs text-gray-400">Chargement des périodes...</td></tr>
+                <tr><td colSpan={5} className="py-12 text-center text-xs text-gray-400">{t('common.loading')}</td></tr>
               ) : periods.length > 0 ? (
                 periods.map((period) => (
                   <tr key={period._id} className="hover:bg-gray-50/70 transition-colors">
@@ -209,40 +218,38 @@ export default function PeriodsPage() {
                           ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
                           : 'bg-gray-100 text-gray-500 border border-gray-200'
                       }`}>
-                        {period.status === 'active' ? 'Active' : 'Fermée'}
+                        {period.status === 'active' ? t('admin.active') : t('admin.closed')}
                       </span>
                     </td>
                     <td className="px-5 py-3.5 text-xs text-gray-500">
-                      {new Date(period.openedAt).toLocaleString()}
+                      {new Date(period.openedAt).toLocaleString(dateLocale)}
                     </td>
                     <td className="px-5 py-3.5 text-xs text-gray-500">
-                      {period.closedAt ? new Date(period.closedAt).toLocaleString() : '—'}
+                      {period.closedAt ? new Date(period.closedAt).toLocaleString(dateLocale) : '—'}
                     </td>
                     <td className="px-5 py-3.5 text-end space-x-1 rtl:space-x-reverse">
-                      {/* View archive */}
                       <button
                         onClick={() => openArchive(period)}
                         className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-bold rounded-lg transition-colors cursor-pointer"
                       >
                         <Archive className="w-3.5 h-3.5" />
-                        <span>Consulter</span>
+                        <span>{t('admin.consult')}</span>
                       </button>
-                      {/* Delete (only closed periods) */}
                       {period.status === 'closed' && (
                         <button
                           onClick={() => setDeleteTarget(period)}
                           className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-red-50 hover:bg-red-100 text-red-600 text-xs font-bold rounded-lg transition-colors cursor-pointer"
-                          title="Supprimer cette archive"
+                          title={t('admin.delete')}
                         >
                           <Trash2 className="w-3.5 h-3.5" />
-                          <span>Supprimer</span>
+                          <span>{t('admin.delete')}</span>
                         </button>
                       )}
                     </td>
                   </tr>
                 ))
               ) : (
-                <tr><td colSpan={5} className="py-12 text-center text-xs text-gray-400">Aucune période enregistrée.</td></tr>
+                <tr><td colSpan={5} className="py-12 text-center text-xs text-gray-400">{t('admin.noPeriodsFound')}</td></tr>
               )}
             </tbody>
           </table>
@@ -252,9 +259,11 @@ export default function PeriodsPage() {
       {/* Confirm Delete Period */}
       {deleteTarget && (
         <ConfirmModal
-          title="Supprimer cette archive ?"
-          message={`Vous êtes sur le point de supprimer définitivement la période "${deleteTarget.name}" ainsi que TOUTES ses inscriptions. Cette action est irréversible.`}
-          confirmLabel="Oui, supprimer l'archive"
+          title={t('admin.deletePeriodTitle')}
+          message={t('admin.deletePeriodMessage', { name: deleteTarget.name })}
+          confirmLabel={t('admin.deletePeriodConfirm')}
+          cancelLabel={t('admin.cancel')}
+          loadingLabel={t('admin.processing')}
           onConfirm={handleDeletePeriod}
           onCancel={() => setDeleteTarget(null)}
           loading={deleting}
@@ -275,23 +284,23 @@ export default function PeriodsPage() {
             <form onSubmit={handleOpenPeriod} className="space-y-4">
               <div>
                 <label className="block text-xs font-bold text-gray-700 uppercase mb-1">
-                  Nom ou Identifiant de la Période *
+                  {t('admin.periodNameLabel')} *
                 </label>
                 <input
                   type="text" required
                   value={newPeriodName}
                   onChange={(e) => setNewPeriodName(e.target.value)}
-                  placeholder="ex: Période 1 - Décembre 2026"
+                  placeholder={t('admin.periodNamePlaceholder')}
                   className="w-full bg-gray-50 border border-gray-300 rounded-xl px-3 py-2 text-sm"
                 />
-                <p className="text-[11px] text-gray-400 mt-1">Une seule période peut être active simultanément.</p>
+                <p className="text-[11px] text-gray-400 mt-1">{t('admin.singleActivePeriodHint')}</p>
               </div>
               <div className="flex justify-end gap-3 pt-3 border-t border-gray-100">
                 <button type="button" onClick={() => setOpenModalOpen(false)} className="px-4 py-2 rounded-xl border border-gray-300 text-xs font-bold text-gray-700">
                   {t('admin.cancel')}
                 </button>
                 <button type="submit" disabled={opening} className="px-5 py-2 rounded-xl bg-brand-red hover:bg-brand-red-hover text-white text-xs font-bold shadow-xs cursor-pointer">
-                  {opening ? 'Ouverture...' : 'Ouvrir la période'}
+                  {opening ? t('admin.openingPeriod') : t('admin.openPeriodBtn')}
                 </button>
               </div>
             </form>
@@ -304,7 +313,9 @@ export default function PeriodsPage() {
         <ConfirmModal
           title={t('admin.closePeriod')}
           message={t('admin.confirmClose')}
-          confirmLabel="Oui, fermer la période"
+          confirmLabel={t('admin.closePeriodConfirm')}
+          cancelLabel={t('admin.cancel')}
+          loadingLabel={t('admin.closingPeriod')}
           danger={true}
           onConfirm={handleClosePeriod}
           onCancel={() => setCloseModalPeriod(null)}
@@ -318,8 +329,12 @@ export default function PeriodsPage() {
           <div className="bg-white rounded-3xl max-w-3xl w-full p-6 shadow-2xl space-y-4 max-h-[85vh] flex flex-col">
             <div className="flex justify-between items-center pb-3 border-b border-gray-100">
               <div>
-                <h3 className="font-extrabold text-base text-gray-900">Archive : {archiveModalPeriod.name}</h3>
-                <p className="text-xs text-gray-500">{archiveRegistrations.length} enregistrements préservés</p>
+                <h3 className="font-extrabold text-base text-gray-900">
+                  {t('admin.archiveTitle', { name: archiveModalPeriod.name })}
+                </h3>
+                <p className="text-xs text-gray-500">
+                  {t('admin.archiveCount', { count: archiveRegistrations.length })}
+                </p>
               </div>
               <button onClick={() => setArchiveModalPeriod(null)} className="text-gray-400 hover:text-gray-600">
                 <X className="w-5 h-5" />
@@ -327,24 +342,24 @@ export default function PeriodsPage() {
             </div>
             <div className="flex-1 overflow-y-auto space-y-2">
               {loadingArchive ? (
-                <div className="py-12 text-center text-xs text-gray-400">Chargement des archives...</div>
+                <div className="py-12 text-center text-xs text-gray-400">{t('common.loading')}</div>
               ) : archiveRegistrations.length > 0 ? (
                 <div className="divide-y divide-gray-100">
                   {archiveRegistrations.map((reg) => (
                     <div key={reg._id} className="py-3 flex items-center justify-between gap-4 text-xs">
                       <div>
                         <p className="font-bold text-gray-900">{reg.fullName}</p>
-                        <p className="font-mono text-gray-600">{reg.vehicleRegistration} • {reg.phoneNumber}</p>
+                        <p className="font-mono text-gray-600" dir="ltr">{reg.vehicleRegistration} • {reg.phoneNumber}</p>
                       </div>
                       <div className="text-end font-mono">
-                        <p className="font-bold text-brand-red">{reg.tyreSnapshot?.brand} {reg.tyreSnapshot?.dimensions}</p>
-                        <p className="text-[10px] text-gray-400">{new Date(reg.registeredAt).toLocaleDateString()}</p>
+                        <p className="font-bold text-brand-red" dir="ltr">{reg.tyreSnapshot?.brand} {reg.tyreSnapshot?.dimensions}</p>
+                        <p className="text-[10px] text-gray-400">{new Date(reg.registeredAt).toLocaleDateString(dateLocale)}</p>
                       </div>
                     </div>
                   ))}
                 </div>
               ) : (
-                <div className="py-12 text-center text-xs text-gray-400">Aucun enregistrement dans cette archive.</div>
+                <div className="py-12 text-center text-xs text-gray-400">{t('admin.noArchiveRegistrations')}</div>
               )}
             </div>
             <div className="flex justify-end pt-3 border-t border-gray-100">

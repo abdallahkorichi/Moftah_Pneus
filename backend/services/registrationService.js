@@ -64,7 +64,6 @@ async function submitRegistration({ fullName, vehicleRegistration, phoneNumber, 
     aspectRatio: tyre.aspectRatio,
     rimDiameter: tyre.rimDiameter,
     dimensions: tyre.dimensions,
-    reference: tyre.reference,
   };
 
   // 6. Insert record — DB compound unique index guarantees race-condition protection
@@ -158,7 +157,7 @@ async function getAdminRegistrations(queryParams = {}) {
       .sort(sort)
       .skip(skip)
       .limit(limit)
-      .populate('tyre', 'brand model dimensions reference isAvailable')
+      .populate('tyre', 'brand model dimensions isAvailable')
       .populate('period', 'name status openedAt closedAt'),
     Registration.countDocuments(filter),
   ]);
@@ -179,7 +178,7 @@ async function getAdminRegistrations(queryParams = {}) {
  */
 async function getRegistrationById(id) {
   const registration = await Registration.findById(id)
-    .populate('tyre', 'brand model dimensions reference isAvailable')
+    .populate('tyre', 'brand model dimensions isAvailable')
     .populate('period', 'name status openedAt closedAt');
 
   if (!registration) {
@@ -262,7 +261,6 @@ async function updateRegistration(id, updates = {}, adminId) {
       aspectRatio: newTyre.aspectRatio,
       rimDiameter: newTyre.rimDiameter,
       dimensions: newTyre.dimensions,
-      reference: newTyre.reference,
     };
   }
 
