@@ -7,6 +7,7 @@ const {
   createUser,
   updateUser,
   updateUserStatus,
+  deleteUser,
 } = require('../../controllers/userController');
 const authorize = require('../../middleware/authorize');
 const validate = require('../../middleware/validate');
@@ -23,5 +24,6 @@ router.get('/', listUsers);
 router.post('/', createUserRules, validate, createUser);
 router.patch('/:id', updateUserRules, validate, updateUser);
 router.patch('/:id/status', updateStatusRules, validate, updateUserStatus);
+router.delete('/:id', deleteUser);
 
 module.exports = router;

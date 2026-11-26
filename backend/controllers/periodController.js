@@ -3,13 +3,13 @@ const periodService = require('../services/periodService');
 const ApiResponse = require('../utils/ApiResponse');
 const asyncHandler = require('../utils/asyncHandler');
 
-// ─── Public Endpoint ─────────────────────────────────────────────────────────
+// ─── Public Endpoint ──────────────────────────────────────────────────────────
 const getPublicPeriodStatus = asyncHandler(async (req, res) => {
   const status = await periodService.getPublicActivePeriod();
   return ApiResponse.success(res, 200, 'Current registration availability status.', status);
 });
 
-// ─── Admin Endpoints ─────────────────────────────────────────────────────────
+// ─── Admin Endpoints ──────────────────────────────────────────────────────────
 const getAllPeriods = asyncHandler(async (req, res) => {
   const periods = await periodService.getAllPeriods();
   return ApiResponse.success(res, 200, 'Registration periods list.', periods);
@@ -35,6 +35,11 @@ const getPeriodRegistrations = asyncHandler(async (req, res) => {
   return ApiResponse.success(res, 200, 'Period registrations archive.', data);
 });
 
+const deletePeriod = asyncHandler(async (req, res) => {
+  const result = await periodService.deletePeriod(req.params.id, req.admin._id);
+  return ApiResponse.success(res, 200, `Archive supprimée avec ${result.deletedRegistrations} inscription(s).`, result);
+});
+
 module.exports = {
   getPublicPeriodStatus,
   getAllPeriods,
@@ -42,4 +47,5 @@ module.exports = {
   openPeriod,
   closePeriod,
   getPeriodRegistrations,
+  deletePeriod,
 };

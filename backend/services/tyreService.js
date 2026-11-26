@@ -28,7 +28,6 @@ function buildFilterQuery(filters = {}, publicOnly = false) {
     query.$or = [
       { brand: new RegExp(s, 'i') },
       { model: new RegExp(s, 'i') },
-      { reference: new RegExp(s, 'i') },
     ];
   }
 
@@ -79,7 +78,6 @@ async function createTyre(data, adminId) {
     details: {
       brand: tyre.brand,
       model: tyre.model,
-      reference: tyre.reference,
       dimensions: tyre.dimensions,
     },
   }).catch((err) => console.error('[TyreService] ActivityLog error:', err.message));
@@ -102,7 +100,6 @@ async function updateTyre(id, data, adminId) {
     width: tyre.width,
     aspectRatio: tyre.aspectRatio,
     rimDiameter: tyre.rimDiameter,
-    reference: tyre.reference,
     isAvailable: tyre.isAvailable,
   };
 
@@ -122,7 +119,6 @@ async function updateTyre(id, data, adminId) {
         width: tyre.width,
         aspectRatio: tyre.aspectRatio,
         rimDiameter: tyre.rimDiameter,
-        reference: tyre.reference,
         isAvailable: tyre.isAvailable,
       },
     },
@@ -152,12 +148,46 @@ async function softDeleteTyre(id, adminId) {
     details: {
       brand: tyre.brand,
       model: tyre.model,
-      reference: tyre.reference,
       dimensions: tyre.dimensions,
     },
   }).catch((err) => console.error('[TyreService] ActivityLog error:', err.message));
 
   return tyre;
+}
+
+/**
+ * Permanently deletes a tyre from the database.
+ * Only allowed if no registrations reference this tyre.
+ */
+async function hardDeleteTyre(id, adminId) {
+  const tyre = await Tyre.findById(id);
+  if (!tyre) {
+    throw createError('Tyre model not found.', 404, 'TYRE_NOT_FOUND');
+  }
+
+  const Registration = require('../models/Registration');
+  const usageCount = await Registration.countDocuments({ tyre: id });
+  if (usageCount > 0) {
+    throw createError(
+      `Ce pneu ne peut pas être supprimé définitivement car il est référencé dans ${usageCount} inscription(s). Retirez-le du catalogue à la place.`,
+      400,
+      'TYRE_HAS_REGISTRATIONS'
+    );
+  }
+
+  await ActivityLog.create({
+    admin: adminId,
+    action: 'TYRE_HARD_DELETED',
+    targetType: 'Tyre',
+    targetId: tyre._id,
+    details: {
+      brand: tyre.brand,
+      model: tyre.model,
+      dimensions: tyre.dimensions,
+    },
+  }).catch((err) => console.error('[TyreService] ActivityLog error:', err.message));
+
+  await Tyre.findByIdAndDelete(id);
 }
 
 module.exports = {
@@ -167,4 +197,5 @@ module.exports = {
   createTyre,
   updateTyre,
   softDeleteTyre,
+  hardDeleteTyre,
 };

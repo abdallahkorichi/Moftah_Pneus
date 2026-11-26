@@ -7,6 +7,7 @@ const {
   createTyre,
   updateTyre,
   deleteTyre,
+  hardDeleteTyre,
 } = require('../../controllers/tyreController');
 const validate = require('../../middleware/validate');
 const {
@@ -18,6 +19,7 @@ const {
 router.get('/', tyreQueryRules, validate, getAdminTyres);
 router.post('/', createTyreRules, validate, createTyre);
 router.patch('/:id', updateTyreRules, validate, updateTyre);
-router.delete('/:id', deleteTyre);
+router.delete('/:id', deleteTyre);           // soft delete (hide)
+router.delete('/:id/permanent', hardDeleteTyre); // hard delete (permanent)
 
 module.exports = router;

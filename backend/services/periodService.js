@@ -44,7 +44,6 @@ async function getAllPeriods() {
  * Strictly enforces that only one period can be active at a time.
  */
 async function openPeriod(name, adminId) {
-  // Application-level guard
   const existingActive = await RegistrationPeriod.findOne({ status: 'active' });
   if (existingActive) {
     throw createError(
@@ -72,13 +71,8 @@ async function openPeriod(name, adminId) {
 
     return period;
   } catch (err) {
-    // Database-level guard (partial unique index `unique_active_period`)
     if (isDuplicateKeyError(err)) {
-      throw createError(
-        'A registration period is already active.',
-        409,
-        'ACTIVE_PERIOD_EXISTS'
-      );
+      throw createError('A registration period is already active.', 409, 'ACTIVE_PERIOD_EXISTS');
     }
     throw err;
   }
@@ -143,10 +137,10 @@ async function getPeriodRegistrations(periodId, queryParams = {}) {
 
   const [registrations, total] = await Promise.all([
     Registration.find(filter)
-      .sort({ registeredAt: 1 }) // oldest first default
+      .sort({ registeredAt: 1 })
       .skip(skip)
       .limit(limit)
-      .populate('tyre', 'brand model reference dimensions'),
+      .populate('tyre', 'brand model dimensions'),
     Registration.countDocuments(filter),
   ]);
 
@@ -168,6 +162,46 @@ async function getPeriodRegistrations(periodId, queryParams = {}) {
   };
 }
 
+/**
+ * Permanently deletes a closed period and all its registrations.
+ * Active periods cannot be deleted.
+ */
+async function deletePeriod(periodId, adminId) {
+  const period = await RegistrationPeriod.findById(periodId);
+  if (!period) {
+    throw createError('Registration period not found.', 404, 'PERIOD_NOT_FOUND');
+  }
+
+  if (period.status === 'active') {
+    throw createError(
+      'Une période active ne peut pas être supprimée. Fermez-la d\'abord.',
+      400,
+      'CANNOT_DELETE_ACTIVE_PERIOD'
+    );
+  }
+
+  const regCount = await Registration.countDocuments({ period: periodId });
+
+  await ActivityLog.create({
+    admin: adminId,
+    action: 'PERIOD_DELETED',
+    targetType: 'RegistrationPeriod',
+    targetId: period._id,
+    details: {
+      name: period.name,
+      openedAt: period.openedAt,
+      closedAt: period.closedAt,
+      registrationsDeleted: regCount,
+    },
+  }).catch((err) => console.error('[PeriodService] ActivityLog error:', err.message));
+
+  // Delete all registrations in this period, then the period itself
+  await Registration.deleteMany({ period: periodId });
+  await RegistrationPeriod.findByIdAndDelete(periodId);
+
+  return { deletedRegistrations: regCount };
+}
+
 module.exports = {
   getPublicActivePeriod,
   getCurrentActivePeriod,
@@ -175,4 +209,5 @@ module.exports = {
   openPeriod,
   closePeriod,
   getPeriodRegistrations,
+  deletePeriod,
 };

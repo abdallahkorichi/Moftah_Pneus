@@ -30,9 +30,16 @@ const updateTyre = asyncHandler(async (req, res) => {
   return ApiResponse.success(res, 200, 'Tyre model updated successfully.', tyre);
 });
 
+// Soft delete (hides from public catalogue but keeps data)
 const deleteTyre = asyncHandler(async (req, res) => {
   await tyreService.softDeleteTyre(req.params.id, req.admin._id);
   return ApiResponse.success(res, 200, 'Tyre removed from public catalogue.');
+});
+
+// Hard delete (permanently deletes from DB – only if no registrations)
+const hardDeleteTyre = asyncHandler(async (req, res) => {
+  await tyreService.hardDeleteTyre(req.params.id, req.admin._id);
+  return ApiResponse.success(res, 200, 'Tyre permanently deleted.');
 });
 
 module.exports = {
@@ -42,4 +49,5 @@ module.exports = {
   createTyre,
   updateTyre,
   deleteTyre,
+  hardDeleteTyre,
 };

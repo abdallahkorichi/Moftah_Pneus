@@ -116,9 +116,39 @@ async function updateUserStatus(id, isActive, currentAdminId) {
   return adminObj;
 }
 
+/**
+ * Permanently deletes an administrator account (owner-only).
+ * Owners cannot delete themselves.
+ */
+async function deleteUser(id, currentAdminId) {
+  const admin = await Admin.findById(id);
+  if (!admin) {
+    throw createError('Administrator account not found.', 404, 'ADMIN_NOT_FOUND');
+  }
+
+  if (admin._id.toString() === currentAdminId.toString()) {
+    throw createError('Vous ne pouvez pas supprimer votre propre compte.', 400, 'CANNOT_DELETE_SELF');
+  }
+
+  if (admin.role === 'owner') {
+    throw createError('Un compte propriétaire ne peut pas être supprimé.', 400, 'CANNOT_DELETE_OWNER');
+  }
+
+  await ActivityLog.create({
+    admin: currentAdminId,
+    action: 'ADMIN_DELETED',
+    targetType: 'Admin',
+    targetId: admin._id,
+    details: { fullName: admin.fullName, email: admin.email, role: admin.role },
+  }).catch((err) => console.error('[UserService] ActivityLog error:', err.message));
+
+  await Admin.findByIdAndDelete(id);
+}
+
 module.exports = {
   listUsers,
   createUser,
   updateUser,
   updateUserStatus,
+  deleteUser,
 };

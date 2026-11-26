@@ -31,7 +31,7 @@ const tyreSchema = new mongoose.Schema(
       maxlength: [100, 'Model name must be at most 100 characters'],
     },
 
-    // ─── Dimensions (split for filtering) ───────────────────────────────
+    // ─── Dimensions (split for filtering) ─────────────────────────────────────
     width: {
       type: Number,
       required: [true, 'Tyre width (Largeur) is required'],
@@ -51,12 +51,6 @@ const tyreSchema = new mongoose.Schema(
       max: [26, 'Rim diameter must be at most 26 inches'],
     },
 
-    reference: {
-      type: String,
-      required: [true, 'Reference is required'],
-      trim: true,
-      maxlength: [80, 'Reference must be at most 80 characters'],
-    },
     description: {
       type: String,
       trim: true,
@@ -75,8 +69,8 @@ const tyreSchema = new mongoose.Schema(
   }
 );
 
-// ─── Virtual: formatted dimension string ────────────────────────────────────
-// e.g. "145/70 R13" — used for display and snapshot; not stored in DB
+// ─── Virtual: formatted dimension string ────────────────────────────────────────
+// e.g. "145/70 R13" – used for display and snapshot; not stored in DB
 tyreSchema.virtual('dimensions').get(function () {
   return `${this.width}/${this.aspectRatio} R${this.rimDiameter}`;
 });
@@ -94,8 +88,8 @@ tyreSchema.index({ aspectRatio: 1 });
 tyreSchema.index({ rimDiameter: 1 });
 // Compound for typical "show all 185/65 R15" queries
 tyreSchema.index({ width: 1, aspectRatio: 1, rimDiameter: 1 });
-// Text search by brand, model, reference
-tyreSchema.index({ brand: 'text', model: 'text', reference: 'text' });
+// Text search by brand and model
+tyreSchema.index({ brand: 'text', model: 'text' });
 
 const Tyre = mongoose.model('Tyre', tyreSchema);
 module.exports = Tyre;

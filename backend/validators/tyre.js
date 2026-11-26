@@ -27,11 +27,6 @@ const createTyreRules = [
     .isInt({ min: 10, max: 26 }).withMessage('Rim diameter must be an integer between 10 and 26 inches.')
     .toInt(),
 
-  body('reference')
-    .trim()
-    .notEmpty().withMessage('Reference is required.')
-    .isLength({ max: 80 }).withMessage('Reference cannot exceed 80 characters.'),
-
   body('description')
     .optional()
     .trim()
@@ -70,12 +65,6 @@ const updateTyreRules = [
     .optional()
     .isInt({ min: 10, max: 26 }).withMessage('Rim diameter must be an integer between 10 and 26 inches.')
     .toInt(),
-
-  body('reference')
-    .optional()
-    .trim()
-    .notEmpty().withMessage('Reference cannot be empty.')
-    .isLength({ max: 80 }).withMessage('Reference cannot exceed 80 characters.'),
 
   body('description')
     .optional()

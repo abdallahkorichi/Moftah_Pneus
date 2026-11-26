@@ -24,9 +24,15 @@ const updateUserStatus = asyncHandler(async (req, res) => {
   return ApiResponse.success(res, 200, `Administrator ${statusStr} successfully.`, user);
 });
 
+const deleteUser = asyncHandler(async (req, res) => {
+  await userService.deleteUser(req.params.id, req.admin._id);
+  return ApiResponse.success(res, 200, 'Administrator account permanently deleted.');
+});
+
 module.exports = {
   listUsers,
   createUser,
   updateUser,
   updateUserStatus,
+  deleteUser,
 };
