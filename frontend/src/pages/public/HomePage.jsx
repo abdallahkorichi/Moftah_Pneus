@@ -12,7 +12,6 @@ import {
   AlertTriangle,
 } from 'lucide-react';
 import api from '../../services/api';
-import logoImg from '../../assets/logo.png';
 
 export default function HomePage() {
   const { t, i18n } = useTranslation();

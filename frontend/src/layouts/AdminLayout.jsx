@@ -7,6 +7,7 @@ import {
   Disc3,
   CalendarDays,
   Users,
+  Settings,
   LogOut,
   Menu,
   X,
@@ -14,7 +15,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import LanguageSelector from '../components/common/LanguageSelector';
-import logoImg from '../assets/logo.png';
+import logoAdmin from '../assets/logos/logo-admin.png';
 
 export default function AdminLayout() {
   const { t } = useTranslation();
@@ -33,6 +34,7 @@ export default function AdminLayout() {
     { path: '/admin/registrations', label: t('admin.registrations'), icon: ClipboardList },
     { path: '/admin/tyres', label: t('admin.tyres'), icon: Disc3 },
     { path: '/admin/periods', label: t('admin.periods'), icon: CalendarDays },
+    { path: '/admin/settings', label: t('admin.settings'), icon: Settings },
     ...(isOwner
       ? [{ path: '/admin/users', label: t('admin.users'), icon: Users }]
       : []),
@@ -43,7 +45,7 @@ export default function AdminLayout() {
       {/* Mobile Top Header */}
       <div className="md:hidden bg-brand-dark text-white px-4 py-3 flex items-center justify-between sticky top-0 z-50 shadow-md">
         <div className="flex items-center gap-2">
-          <img src={logoImg} alt="Moftah Pneus" className="h-8 w-auto brightness-200" />
+          <img src={logoAdmin} alt="Moftah Pneus" className="h-10 w-auto object-contain" />
           <span className="font-bold text-sm tracking-wide">{t('admin.adminLabel')}</span>
         </div>
         <div className="flex items-center gap-2">
@@ -65,7 +67,7 @@ export default function AdminLayout() {
       >
         {/* Brand header */}
         <div className="p-5 border-b border-gray-800 flex items-center gap-3">
-          <img src={logoImg} alt="Moftah Pneus" className="h-10 w-auto brightness-200" />
+          <img src={logoAdmin} alt="Moftah Pneus" className="h-12 w-auto object-contain" />
           <div>
             <h1 className="font-extrabold text-sm text-white tracking-wider">MOFTAH PNEUS</h1>
             <p className="text-[10px] text-red-400 font-semibold uppercase tracking-wider">

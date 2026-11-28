@@ -8,6 +8,7 @@ const tyreRoutes = require('./admin/tyres');
 const periodRoutes = require('./admin/periods');
 const registrationRoutes = require('./admin/registrations');
 const userRoutes = require('./admin/users');
+const settingsRoutes = require('./admin/settings');
 
 /*
  * All admin routes mounted under /api/admin/* require authentication.
@@ -24,5 +25,6 @@ router.use('/tyres', tyreRoutes);
 router.use('/periods', periodRoutes);
 router.use('/registrations', registrationRoutes);
 router.use('/users', userRoutes);
+router.use('/settings', settingsRoutes);
 
 module.exports = router;

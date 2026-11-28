@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Lock, Mail, AlertCircle, ArrowRight, ArrowLeft } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import LanguageSelector from '../../components/common/LanguageSelector';
-import logoImg from '../../assets/logo.png';
+import logoLogin from '../../assets/logos/logo-login.png';
 
 export default function LoginPage() {
   const { t, i18n } = useTranslation();
@@ -55,9 +55,9 @@ export default function LoginPage() {
 
       <div className="sm:mx-auto sm:w-full sm:max-w-md text-center space-y-4">
         <img
-          src={logoImg}
+          src={logoLogin}
           alt="EURL Moftah Pneus"
-          className="mx-auto h-20 w-auto brightness-200"
+          className="mx-auto h-32 sm:h-36 w-auto object-contain"
         />
         <div>
           <h2 className="text-2xl font-extrabold text-white tracking-wide">

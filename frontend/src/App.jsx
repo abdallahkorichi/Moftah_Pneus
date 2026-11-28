@@ -18,6 +18,7 @@ import RegistrationsPage from './pages/admin/RegistrationsPage';
 import TyreCataloguePage from './pages/admin/TyreCataloguePage';
 import PeriodsPage from './pages/admin/PeriodsPage';
 import AdminUsersPage from './pages/admin/AdminUsersPage';
+import SettingsPage from './pages/admin/SettingsPage';
 
 export default function App() {
   return (
@@ -46,6 +47,7 @@ export default function App() {
         <Route path="registrations" element={<RegistrationsPage />} />
         <Route path="tyres" element={<TyreCataloguePage />} />
         <Route path="periods" element={<PeriodsPage />} />
+        <Route path="settings" element={<SettingsPage />} />
         {/* Owner-only Admin Management */}
         <Route
           path="users"

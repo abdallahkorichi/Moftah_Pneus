@@ -8,6 +8,7 @@ const {
 } = require('../controllers/tyreController');
 const { getPublicPeriodStatus } = require('../controllers/periodController');
 const { submitRegistration } = require('../controllers/registrationController');
+const { getPublicSettings } = require('../controllers/settingsController');
 const validate = require('../middleware/validate');
 const { registrationLimiter } = require('../middleware/rateLimiter');
 const { tyreQueryRules } = require('../validators/tyre');
@@ -22,6 +23,10 @@ router.get('/tyres/:id', getPublicTyreById);
 // ─── Public Period Status ────────────────────────────────────────────────────
 // GET /api/periods/current — minimal status (no customer data)
 router.get('/periods/current', getPublicPeriodStatus);
+
+// ─── Public Site Settings (Footer hours, location, email, phone) ────────────
+// GET /api/settings
+router.get('/settings', getPublicSettings);
 
 // ─── Public Customer Registration ────────────────────────────────────────────
 // POST /api/registrations — rate-limited, validated, duplicate-checked

@@ -2,7 +2,7 @@ import React from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import LanguageSelector from './LanguageSelector';
-import logoImg from '../../assets/logo.png';
+import logoHeader from '../../assets/logos/logo-header.png';
 
 export default function Navbar() {
   const { t } = useTranslation();
@@ -13,13 +13,13 @@ export default function Navbar() {
   return (
     <header className="bg-white border-b border-gray-200 sticky top-0 z-40 shadow-xs">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex justify-between items-center h-20">
+        <div className="flex justify-between items-center h-20 sm:h-24">
           {/* Brand Logo & Name */}
-          <Link to="/" className="flex items-center gap-3 group">
+          <Link to="/" className="flex items-center gap-3 group py-1">
             <img
-              src={logoImg}
+              src={logoHeader}
               alt="EURL Moftah Pneus"
-              className="h-14 w-auto object-contain transition-transform group-hover:scale-105"
+              className="h-20 sm:h-24 w-auto object-contain transition-transform group-hover:scale-105"
             />
           </Link>
 
