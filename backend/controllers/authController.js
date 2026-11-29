@@ -8,11 +8,12 @@ const asyncHandler = require('../utils/asyncHandler');
  * Secure:true requires HTTPS — set COOKIE_SECURE=true in production.
  */
 function cookieOptions() {
+  const isSecure = process.env.COOKIE_SECURE === 'true';
   return {
     httpOnly: true,                                          // not accessible via JS
-    secure: process.env.COOKIE_SECURE === 'true',           // HTTPS only in production
-    sameSite: 'strict',                                     // CSRF protection
-    maxAge: 8 * 60 * 60 * 1000,                            // 8 hours in ms
+    secure: isSecure,                                        // HTTPS only in production
+    sameSite: process.env.COOKIE_SAMESITE || 'lax',          // CSRF protection (use 'none' for cross-domain)
+    maxAge: 8 * 60 * 60 * 1000,                              // 8 hours in ms
     path: '/',
   };
 }
@@ -41,7 +42,13 @@ const login = asyncHandler(async (req, res) => {
  * POST /api/admin/auth/logout
  */
 const logout = asyncHandler(async (req, res) => {
-  res.clearCookie('token', { path: '/' });
+  const opts = cookieOptions();
+  res.clearCookie('token', {
+    httpOnly: opts.httpOnly,
+    secure: opts.secure,
+    sameSite: opts.sameSite,
+    path: opts.path,
+  });
   return ApiResponse.success(res, 200, 'Logged out successfully.');
 });
 
