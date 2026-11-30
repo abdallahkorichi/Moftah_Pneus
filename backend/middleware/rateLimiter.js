@@ -16,10 +16,10 @@ function rateLimitHandler(req, res) {
 
 /**
  * Login endpoint limiter:
- * Maximum 10 attempts per 15 minutes per IP.
+ * Maximum 10 attempts per 5 minutes per IP.
  */
 const loginLimiter = rateLimit({
-  windowMs: 5 * 60 * 1000, // 15 minutes
+  windowMs: 5 * 60 * 1000, // 5 minutes
   max: 10,
   standardHeaders: true,
   legacyHeaders: false,
@@ -33,7 +33,7 @@ const loginLimiter = rateLimit({
  * Protects against automated form spam.
  */
 const registrationLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000, // 15 minutes
+  windowMs: 5 * 60 * 1000, // 15 minutes
   max: 20,
   standardHeaders: true,
   legacyHeaders: false,
