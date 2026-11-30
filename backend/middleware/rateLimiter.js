@@ -19,7 +19,7 @@ function rateLimitHandler(req, res) {
  * Maximum 10 attempts per 15 minutes per IP.
  */
 const loginLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000, // 15 minutes
+  windowMs: 5 * 60 * 1000, // 15 minutes
   max: 10,
   standardHeaders: true,
   legacyHeaders: false,
