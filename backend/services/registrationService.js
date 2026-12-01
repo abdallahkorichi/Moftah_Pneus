@@ -97,9 +97,10 @@ async function submitRegistration({ fullName, vehicleRegistration, phoneNumber, 
  * Default sorting: oldest registrations first (registeredAt: 1).
  */
 async function getAdminRegistrations(queryParams = {}) {
+  const hasLimit = queryParams.limit !== undefined && queryParams.limit !== '';
   const page = Math.max(1, parseInt(queryParams.page, 10) || 1);
-  const limit = Math.min(100, Math.max(1, parseInt(queryParams.limit, 10) || 20));
-  const skip = (page - 1) * limit;
+  const limit = hasLimit ? Math.max(1, parseInt(queryParams.limit, 10) || 20) : 0;
+  const skip = limit ? (page - 1) * limit : 0;
 
   const filter = {};
 
@@ -152,13 +153,17 @@ async function getAdminRegistrations(queryParams = {}) {
   const sortOrder = queryParams.order === 'desc' ? -1 : 1;
   const sort = { [sortField]: sortOrder };
 
+  let listQuery = Registration.find(filter)
+    .sort(sort)
+    .populate('tyre', 'brand model dimensions isAvailable')
+    .populate('period', 'name status openedAt closedAt');
+
+  if (limit > 0) {
+    listQuery = listQuery.skip(skip).limit(limit);
+  }
+
   const [registrations, total] = await Promise.all([
-    Registration.find(filter)
-      .sort(sort)
-      .skip(skip)
-      .limit(limit)
-      .populate('tyre', 'brand model dimensions isAvailable')
-      .populate('period', 'name status openedAt closedAt'),
+    listQuery,
     Registration.countDocuments(filter),
   ]);
 
@@ -166,9 +171,9 @@ async function getAdminRegistrations(queryParams = {}) {
     registrations,
     pagination: {
       total,
-      page,
-      limit,
-      pages: Math.ceil(total / limit) || 1,
+      page: limit > 0 ? page : 1,
+      limit: limit > 0 ? limit : total,
+      pages: limit > 0 ? Math.ceil(total / limit) || 1 : 1,
     },
   };
 }

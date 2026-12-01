@@ -120,9 +120,10 @@ async function getPeriodRegistrations(periodId, queryParams = {}) {
     throw createError('Registration period not found.', 404, 'PERIOD_NOT_FOUND');
   }
 
+  const hasLimit = queryParams.limit !== undefined && queryParams.limit !== '';
   const page = Math.max(1, parseInt(queryParams.page, 10) || 1);
-  const limit = Math.min(100, Math.max(1, parseInt(queryParams.limit, 10) || 20));
-  const skip = (page - 1) * limit;
+  const limit = hasLimit ? Math.max(1, parseInt(queryParams.limit, 10) || 20) : 0;
+  const skip = limit ? (page - 1) * limit : 0;
 
   const filter = { period: periodId };
 
@@ -135,12 +136,16 @@ async function getPeriodRegistrations(periodId, queryParams = {}) {
     ];
   }
 
+  let listQuery = Registration.find(filter)
+    .sort({ registeredAt: 1 })
+    .populate('tyre', 'brand model dimensions');
+
+  if (limit > 0) {
+    listQuery = listQuery.skip(skip).limit(limit);
+  }
+
   const [registrations, total] = await Promise.all([
-    Registration.find(filter)
-      .sort({ registeredAt: 1 })
-      .skip(skip)
-      .limit(limit)
-      .populate('tyre', 'brand model dimensions'),
+    listQuery,
     Registration.countDocuments(filter),
   ]);
 
@@ -155,9 +160,9 @@ async function getPeriodRegistrations(periodId, queryParams = {}) {
     registrations,
     pagination: {
       total,
-      page,
-      limit,
-      pages: Math.ceil(total / limit) || 1,
+      page: limit > 0 ? page : 1,
+      limit: limit > 0 ? limit : total,
+      pages: limit > 0 ? Math.ceil(total / limit) || 1 : 1,
     },
   };
 }

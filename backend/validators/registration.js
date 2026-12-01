@@ -85,7 +85,7 @@ const updateRegistrationRules = [
 
 const registrationQueryRules = [
   query('page').optional().isInt({ min: 1 }).toInt(),
-  query('limit').optional().isInt({ min: 1, max: 100 }).toInt(),
+  query('limit').optional().isInt({ min: 1 }).toInt(),
   query('sort').optional().isIn(['registeredAt', 'fullName', 'vehicleRegistration']),
   query('order').optional().isIn(['asc', 'desc']),
   query('period').optional().isMongoId(),

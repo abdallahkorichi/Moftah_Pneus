@@ -101,11 +101,18 @@ export default function RegistrationsPage() {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div>
-        <h1 className="text-2xl font-extrabold text-gray-900">{t('admin.registrations')}</h1>
-        <p className="text-xs text-gray-500 mt-0.5">
-          {t('admin.registrationsSubtitle')}
-        </p>
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div>
+          <h1 className="text-2xl font-extrabold text-gray-900">{t('admin.registrations')}</h1>
+          <p className="text-xs text-gray-500 mt-0.5">
+            {t('admin.registrationsSubtitle')}
+          </p>
+        </div>
+        {!loading && (
+          <span className="inline-flex items-center px-3 py-1.5 rounded-xl bg-gray-100 text-gray-700 text-xs font-bold self-start sm:self-auto">
+            {t('admin.totalClientsCount', { count: registrations.length })}
+          </span>
+        )}
       </div>
 
       {/* Filter and Search Bar */}
@@ -144,12 +151,13 @@ export default function RegistrationsPage() {
         </button>
       </div>
 
-      {/* Registrations Table */}
+      {/* Registrations Table (All clients in one page, numbered 1 to last) */}
       <div className="bg-white rounded-2xl border border-gray-200 shadow-xs overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-start text-sm">
             <thead className="bg-gray-50 text-gray-500 text-xs uppercase font-semibold">
               <tr>
+                <th className="px-4 py-3 text-start w-14">{t('admin.colNumber')}</th>
                 <th className="px-5 py-3 text-start">{t('admin.colClient')}</th>
                 <th className="px-5 py-3 text-start">{t('admin.colMatricule')}</th>
                 <th className="px-5 py-3 text-start">{t('admin.colPhone')}</th>
@@ -162,58 +170,66 @@ export default function RegistrationsPage() {
             <tbody className="divide-y divide-gray-100 font-medium">
               {loading ? (
                 <tr>
-                  <td colSpan={7} className="py-12 text-center text-xs text-gray-400">
+                  <td colSpan={8} className="py-12 text-center text-xs text-gray-400">
                     {t('common.loading')}
                   </td>
                 </tr>
               ) : registrations.length > 0 ? (
-                registrations.map((reg) => (
-                  <tr key={reg._id} className="hover:bg-gray-50/70 transition-colors">
-                    <td className="px-5 py-3.5 font-bold text-gray-900">{reg.fullName}</td>
-                    <td className="px-5 py-3.5 font-mono font-bold uppercase text-gray-800" dir="ltr">
-                      {reg.vehicleRegistration}
-                    </td>
-                    <td className="px-5 py-3.5 text-gray-600" dir="ltr">{reg.phoneNumber}</td>
-                    <td className="px-5 py-3.5">
-                      <div className="text-xs">
-                        <span className="font-bold text-gray-900">{reg.tyreSnapshot?.brand}</span>{' '}
-                        <span className="text-brand-red font-mono font-bold" dir="ltr">{reg.tyreSnapshot?.dimensions}</span>
-                      </div>
-                      <div className="text-[10px] text-gray-400 font-mono">{reg.tyreSnapshot?.model}</div>
-                    </td>
-                    <td className="px-5 py-3.5">
-                      <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                        reg.period?.status === 'active'
-                          ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
-                          : 'bg-gray-100 text-gray-600'
-                      }`}>
-                        {reg.period?.name || t('admin.colPeriod')}
-                      </span>
-                    </td>
-                    <td className="px-5 py-3.5 text-xs text-gray-400 whitespace-nowrap">
-                      {new Date(reg.registeredAt).toLocaleString(dateLocale)}
-                    </td>
-                    <td className="px-5 py-3.5 text-end space-x-2 rtl:space-x-reverse whitespace-nowrap">
-                      <button
-                        onClick={() => setDetailReg(reg)}
-                        className="p-1.5 text-gray-500 hover:text-gray-900 rounded-lg hover:bg-gray-100 transition-colors"
-                        title={t('admin.details')}
-                      >
-                        <Eye className="w-4 h-4" />
-                      </button>
-                      <button
-                        onClick={() => openEditModal(reg)}
-                        className="p-1.5 text-gray-500 hover:text-blue-600 rounded-lg hover:bg-blue-50 transition-colors"
-                        title={t('admin.edit')}
-                      >
-                        <Edit2 className="w-4 h-4" />
-                      </button>
-                    </td>
-                  </tr>
-                ))
+                registrations.map((reg, idx) => {
+                  const rowNumber = sortOrder === 'asc' ? idx + 1 : registrations.length - idx;
+                  return (
+                    <tr key={reg._id} className="hover:bg-gray-50/70 transition-colors">
+                      <td className="px-4 py-3.5 font-mono text-xs font-bold text-gray-500">
+                        <span className="inline-flex items-center justify-center min-w-[28px] h-6 px-1.5 rounded-md bg-gray-100 text-gray-700">
+                          {rowNumber}
+                        </span>
+                      </td>
+                      <td className="px-5 py-3.5 font-bold text-gray-900">{reg.fullName}</td>
+                      <td className="px-5 py-3.5 font-mono font-bold uppercase text-gray-800" dir="ltr">
+                        {reg.vehicleRegistration}
+                      </td>
+                      <td className="px-5 py-3.5 text-gray-600" dir="ltr">{reg.phoneNumber}</td>
+                      <td className="px-5 py-3.5">
+                        <div className="text-xs">
+                          <span className="font-bold text-gray-900">{reg.tyreSnapshot?.brand}</span>{' '}
+                          <span className="text-brand-red font-mono font-bold" dir="ltr">{reg.tyreSnapshot?.dimensions}</span>
+                        </div>
+                        <div className="text-[10px] text-gray-400 font-mono">{reg.tyreSnapshot?.model}</div>
+                      </td>
+                      <td className="px-5 py-3.5">
+                        <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                          reg.period?.status === 'active'
+                            ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
+                            : 'bg-gray-100 text-gray-600'
+                        }`}>
+                          {reg.period?.name || t('admin.colPeriod')}
+                        </span>
+                      </td>
+                      <td className="px-5 py-3.5 text-xs text-gray-400 whitespace-nowrap">
+                        {new Date(reg.registeredAt).toLocaleString(dateLocale)}
+                      </td>
+                      <td className="px-5 py-3.5 text-end space-x-2 rtl:space-x-reverse whitespace-nowrap">
+                        <button
+                          onClick={() => setDetailReg(reg)}
+                          className="p-1.5 text-gray-500 hover:text-gray-900 rounded-lg hover:bg-gray-100 transition-colors"
+                          title={t('admin.details')}
+                        >
+                          <Eye className="w-4 h-4" />
+                        </button>
+                        <button
+                          onClick={() => openEditModal(reg)}
+                          className="p-1.5 text-gray-500 hover:text-blue-600 rounded-lg hover:bg-blue-50 transition-colors"
+                          title={t('admin.edit')}
+                        >
+                          <Edit2 className="w-4 h-4" />
+                        </button>
+                      </td>
+                    </tr>
+                  );
+                })
               ) : (
                 <tr>
-                  <td colSpan={7} className="py-12 text-center text-xs text-gray-400">
+                  <td colSpan={8} className="py-12 text-center text-xs text-gray-400">
                     {t('admin.noMatchingRegistrations')}
                   </td>
                 </tr>

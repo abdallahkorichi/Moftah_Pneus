@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { CalendarDays, Plus, Lock, Archive, AlertTriangle, Trash2, X } from 'lucide-react';
+import { CalendarDays, Plus, Lock, Archive, AlertTriangle, Trash2, Search, X } from 'lucide-react';
 import api from '../../services/api';
 
 function ConfirmModal({ title, message, confirmLabel, cancelLabel, loadingLabel, danger = true, onConfirm, onCancel, loading }) {
@@ -52,9 +52,10 @@ export default function PeriodsPage() {
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [deleting, setDeleting] = useState(false);
 
-  // Archive Drill-down Modal
+  // Archive Drill-down Modal (all clients in one scrollable table)
   const [archiveModalPeriod, setArchiveModalPeriod] = useState(null);
   const [archiveRegistrations, setArchiveRegistrations] = useState([]);
+  const [archiveSearch, setArchiveSearch] = useState('');
   const [loadingArchive, setLoadingArchive] = useState(false);
 
   const fetchPeriods = async () => {
@@ -123,11 +124,14 @@ export default function PeriodsPage() {
     }
   };
 
-  const openArchive = async (period) => {
-    setArchiveModalPeriod(period);
+  const fetchArchiveRegistrations = async (periodId, searchVal = archiveSearch) => {
     setLoadingArchive(true);
     try {
-      const res = await api.get(`/admin/periods/${period._id}/registrations`);
+      const res = await api.get(`/admin/periods/${periodId}/registrations`, {
+        params: {
+          search: searchVal || undefined,
+        },
+      });
       setArchiveRegistrations(res.data?.data?.registrations || []);
     } catch (err) {
       console.error('Failed to load archive:', err);
@@ -135,6 +139,17 @@ export default function PeriodsPage() {
       setLoadingArchive(false);
     }
   };
+
+  const openArchive = (period) => {
+    setArchiveSearch('');
+    setArchiveModalPeriod(period);
+  };
+
+  useEffect(() => {
+    if (archiveModalPeriod) {
+      fetchArchiveRegistrations(archiveModalPeriod._id, archiveSearch);
+    }
+  }, [archiveModalPeriod, archiveSearch]);
 
   const activePeriod = periods.find((p) => p.status === 'active');
 
@@ -326,7 +341,7 @@ export default function PeriodsPage() {
       {/* Modal: Archive Drilldown */}
       {archiveModalPeriod && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div className="bg-white rounded-3xl max-w-3xl w-full p-6 shadow-2xl space-y-4 max-h-[85vh] flex flex-col">
+          <div className="bg-white rounded-3xl max-w-4xl w-full p-6 shadow-2xl space-y-4 max-h-[88vh] flex flex-col">
             <div className="flex justify-between items-center pb-3 border-b border-gray-100">
               <div>
                 <h3 className="font-extrabold text-base text-gray-900">
@@ -340,29 +355,67 @@ export default function PeriodsPage() {
                 <X className="w-5 h-5" />
               </button>
             </div>
-            <div className="flex-1 overflow-y-auto space-y-2">
+
+            {/* Search bar inside archive */}
+            <div className="relative">
+              <Search className="w-4 h-4 text-gray-400 absolute start-3 top-2.5" />
+              <input
+                type="text"
+                value={archiveSearch}
+                onChange={(e) => setArchiveSearch(e.target.value)}
+                placeholder={t('admin.archiveSearchPlaceholder')}
+                className="w-full bg-gray-50 border border-gray-200 rounded-xl ps-9 pe-4 py-2 text-xs text-gray-800 outline-hidden"
+              />
+            </div>
+
+            <div className="flex-1 overflow-y-auto border border-gray-100 rounded-2xl">
               {loadingArchive ? (
                 <div className="py-12 text-center text-xs text-gray-400">{t('common.loading')}</div>
               ) : archiveRegistrations.length > 0 ? (
-                <div className="divide-y divide-gray-100">
-                  {archiveRegistrations.map((reg) => (
-                    <div key={reg._id} className="py-3 flex items-center justify-between gap-4 text-xs">
-                      <div>
-                        <p className="font-bold text-gray-900">{reg.fullName}</p>
-                        <p className="font-mono text-gray-600" dir="ltr">{reg.vehicleRegistration} • {reg.phoneNumber}</p>
-                      </div>
-                      <div className="text-end font-mono">
-                        <p className="font-bold text-brand-red" dir="ltr">{reg.tyreSnapshot?.brand} {reg.tyreSnapshot?.dimensions}</p>
-                        <p className="text-[10px] text-gray-400">{new Date(reg.registeredAt).toLocaleDateString(dateLocale)}</p>
-                      </div>
-                    </div>
-                  ))}
+                <div className="overflow-x-auto">
+                  <table className="w-full text-start text-xs">
+                    <thead className="bg-gray-50 text-gray-500 uppercase font-semibold sticky top-0">
+                      <tr>
+                        <th className="px-4 py-2.5 text-start w-14">{t('admin.colNumber')}</th>
+                        <th className="px-4 py-2.5 text-start">{t('admin.colClient')}</th>
+                        <th className="px-4 py-2.5 text-start">{t('admin.colMatricule')}</th>
+                        <th className="px-4 py-2.5 text-start">{t('admin.colPhone')}</th>
+                        <th className="px-4 py-2.5 text-start">{t('admin.colTyreModel')}</th>
+                        <th className="px-4 py-2.5 text-end">{t('admin.date')}</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-gray-100">
+                      {archiveRegistrations.map((reg, idx) => (
+                        <tr key={reg._id} className="hover:bg-gray-50/70 transition-colors">
+                          <td className="px-4 py-2.5 font-mono font-bold text-gray-500">
+                            <span className="inline-flex items-center justify-center min-w-[26px] h-6 px-1.5 rounded-md bg-gray-100 text-gray-700">
+                              {idx + 1}
+                            </span>
+                          </td>
+                          <td className="px-4 py-2.5 font-bold text-gray-900">{reg.fullName}</td>
+                          <td className="px-4 py-2.5 font-mono font-bold text-gray-700" dir="ltr">
+                            {reg.vehicleRegistration}
+                          </td>
+                          <td className="px-4 py-2.5 text-gray-600" dir="ltr">{reg.phoneNumber}</td>
+                          <td className="px-4 py-2.5 font-mono">
+                            <span className="font-bold text-brand-red" dir="ltr">
+                              {reg.tyreSnapshot?.brand} {reg.tyreSnapshot?.dimensions}
+                            </span>
+                          </td>
+                          <td className="px-4 py-2.5 text-end text-gray-400 whitespace-nowrap">
+                            {new Date(reg.registeredAt).toLocaleDateString(dateLocale)}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
                 </div>
               ) : (
                 <div className="py-12 text-center text-xs text-gray-400">{t('admin.noArchiveRegistrations')}</div>
               )}
             </div>
-            <div className="flex justify-end pt-3 border-t border-gray-100">
+
+            <div className="flex justify-end pt-2 border-t border-gray-100">
               <button onClick={() => setArchiveModalPeriod(null)} className="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-800 text-xs font-bold rounded-xl">
                 {t('admin.close')}
               </button>
