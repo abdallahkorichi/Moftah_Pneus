@@ -162,6 +162,7 @@ export default function RegistrationsPage() {
                 <th className="px-5 py-3 text-start">{t('admin.colMatricule')}</th>
                 <th className="px-5 py-3 text-start">{t('admin.colPhone')}</th>
                 <th className="px-5 py-3 text-start">{t('admin.colTyreModel')}</th>
+                <th className="px-4 py-3 text-center">{t('admin.colQuantity')}</th>
                 <th className="px-5 py-3 text-start">{t('admin.colPeriod')}</th>
                 <th className="px-5 py-3 text-start">{t('admin.date')}</th>
                 <th className="px-5 py-3 text-end">{t('admin.actions')}</th>
@@ -170,7 +171,7 @@ export default function RegistrationsPage() {
             <tbody className="divide-y divide-gray-100 font-medium">
               {loading ? (
                 <tr>
-                  <td colSpan={8} className="py-12 text-center text-xs text-gray-400">
+                  <td colSpan={9} className="py-12 text-center text-xs text-gray-400">
                     {t('common.loading')}
                   </td>
                 </tr>
@@ -195,6 +196,11 @@ export default function RegistrationsPage() {
                           <span className="text-brand-red font-mono font-bold" dir="ltr">{reg.tyreSnapshot?.dimensions}</span>
                         </div>
                         <div className="text-[10px] text-gray-400 font-mono">{reg.tyreSnapshot?.model}</div>
+                      </td>
+                      <td className="px-4 py-3.5 text-center">
+                        <span className="inline-flex items-center justify-center min-w-[28px] h-6 px-2 rounded-lg bg-blue-50 text-blue-700 border border-blue-200 font-mono text-xs font-bold">
+                          {reg.quantity || 1}
+                        </span>
                       </td>
                       <td className="px-5 py-3.5">
                         <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
@@ -229,7 +235,7 @@ export default function RegistrationsPage() {
                 })
               ) : (
                 <tr>
-                  <td colSpan={8} className="py-12 text-center text-xs text-gray-400">
+                  <td colSpan={9} className="py-12 text-center text-xs text-gray-400">
                     {t('admin.noMatchingRegistrations')}
                   </td>
                 </tr>
@@ -274,6 +280,11 @@ export default function RegistrationsPage() {
                 <p className="font-mono font-bold text-brand-red text-xs" dir="ltr">
                   {detailReg.tyreSnapshot?.dimensions}
                 </p>
+              </div>
+
+              <div className="bg-gray-50 p-3.5 rounded-xl space-y-1">
+                <span className="text-xs text-gray-500">{t('admin.colQuantity')}</span>
+                <p className="font-mono font-bold text-gray-900">{detailReg.quantity || 1}</p>
               </div>
 
               <div className="text-xs text-gray-400 space-y-0.5 pt-2">

@@ -174,6 +174,7 @@ export default function DashboardPage() {
                 <th className="px-5 py-3 text-start">{t('admin.colMatricule')}</th>
                 <th className="px-5 py-3 text-start">{t('admin.colPhone')}</th>
                 <th className="px-5 py-3 text-start">{t('admin.colTyre')}</th>
+                <th className="px-4 py-3 text-center">{t('admin.colQuantity')}</th>
                 <th className="px-5 py-3 text-start">{t('admin.date')}</th>
               </tr>
             </thead>
@@ -188,6 +189,11 @@ export default function DashboardPage() {
                       <span className="font-bold text-gray-900">{reg.tyreSnapshot?.brand}</span>{' '}
                       <span className="text-brand-red font-mono text-xs">{reg.tyreSnapshot?.dimensions}</span>
                     </td>
+                    <td className="px-4 py-3.5 text-center">
+                      <span className="inline-flex items-center justify-center min-w-[26px] h-6 px-2 rounded-lg bg-blue-50 text-blue-700 border border-blue-200 font-mono text-xs font-bold">
+                        {reg.quantity || 1}
+                      </span>
+                    </td>
                     <td className="px-5 py-3.5 text-xs text-gray-400">
                       {new Date(reg.registeredAt).toLocaleString(dateLocale)}
                     </td>
@@ -195,7 +201,7 @@ export default function DashboardPage() {
                 ))
               ) : (
                 <tr>
-                  <td colSpan={5} className="px-5 py-8 text-center text-xs text-gray-400">
+                  <td colSpan={6} className="px-5 py-8 text-center text-xs text-gray-400">
                     {t('admin.noRegistrationsYet')}
                   </td>
                 </tr>

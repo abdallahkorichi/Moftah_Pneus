@@ -44,6 +44,11 @@ const publicRegistrationRules = [
     .trim()
     .notEmpty().withMessage('Selected tyre model is required.')
     .isMongoId().withMessage('Invalid tyre model reference.'),
+
+  body('quantity')
+    .optional()
+    .isInt({ min: 1, max: 2 }).withMessage('Quantity must be 1 or 2.')
+    .toInt(),
 ];
 
 const updateRegistrationRules = [

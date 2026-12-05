@@ -17,6 +17,7 @@ export default function CataloguePage() {
   const [selectedWidth, setSelectedWidth] = useState(searchParams.get('width') || '');
   const [selectedAspectRatio, setSelectedAspectRatio] = useState(searchParams.get('aspectRatio') || '');
   const [selectedRimDiameter, setSelectedRimDiameter] = useState(searchParams.get('rimDiameter') || '');
+  const [selectedRimType, setSelectedRimType] = useState(searchParams.get('rimType') || '');
   const [selectedBrand, setSelectedBrand] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
 
@@ -34,6 +35,7 @@ export default function CataloguePage() {
               width: selectedWidth || undefined,
               aspectRatio: selectedAspectRatio || undefined,
               rimDiameter: selectedRimDiameter || undefined,
+              rimType: selectedRimType || undefined,
               brand: selectedBrand || undefined,
               search: searchQuery || undefined,
             },
@@ -49,7 +51,7 @@ export default function CataloguePage() {
       }
     }
     fetchData();
-  }, [selectedWidth, selectedAspectRatio, selectedRimDiameter, selectedBrand, searchQuery]);
+  }, [selectedWidth, selectedAspectRatio, selectedRimDiameter, selectedRimType, selectedBrand, searchQuery]);
 
   // Unique filter options extracted dynamically
   const widthOptions = [135, 145, 155, 165, 175, 185, 195, 205, 215, 225, 235, 245, 255, 265];
@@ -60,6 +62,7 @@ export default function CataloguePage() {
     setSelectedWidth('');
     setSelectedAspectRatio('');
     setSelectedRimDiameter('');
+    setSelectedRimType('');
     setSelectedBrand('');
     setSearchQuery('');
   };
@@ -74,14 +77,15 @@ export default function CataloguePage() {
         </div>
       )}
 
-      {/* Main Grid: Left Visual Preview, Right Filters + List (matching user reference) */}
+      {/* Main Grid: Left Visual Preview (PC only), Right Filters + List */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-        {/* Left Side: Tyre Visual Preview Component */}
-        <div className="lg:col-span-4 sticky top-24">
+        {/* Left Side: Tyre Visual Preview Component (hidden on phones) */}
+        <div className="hidden lg:block lg:col-span-4 sticky top-24">
           <TyreVisualPreview
             width={selectedWidth}
             aspectRatio={selectedAspectRatio}
             rimDiameter={selectedRimDiameter}
+            rimType={selectedRimType}
           />
         </div>
 
@@ -94,7 +98,7 @@ export default function CataloguePage() {
                 <Filter className="w-4 h-4 text-brand-red" />
                 <span>{t('catalogue.filterDimensions')}</span>
               </div>
-              {(selectedWidth || selectedAspectRatio || selectedRimDiameter || selectedBrand || searchQuery) && (
+              {(selectedWidth || selectedAspectRatio || selectedRimDiameter || selectedRimType || selectedBrand || searchQuery) && (
                 <button
                   onClick={clearFilters}
                   className="text-xs font-semibold text-gray-500 hover:text-brand-red underline cursor-pointer"
@@ -105,7 +109,7 @@ export default function CataloguePage() {
             </div>
 
             {/* 3 Dimension Dropdowns */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
               {/* Width */}
               <div>
                 <label className="block text-xs font-semibold text-gray-600 mb-1.5">
@@ -152,8 +156,24 @@ export default function CataloguePage() {
                 >
                   <option value="">{t('catalogue.all')}</option>
                   {rimOptions.map((r) => (
-                    <option key={r} value={r}>R{r} (" )</option>
+                    <option key={r} value={r}>R{r}</option>
                   ))}
+                </select>
+              </div>
+
+              {/* Rim Type */}
+              <div>
+                <label className="block text-xs font-semibold text-gray-600 mb-1.5">
+                  {t('catalogue.rimType')}
+                </label>
+                <select
+                  value={selectedRimType}
+                  onChange={(e) => setSelectedRimType(e.target.value)}
+                  className="w-full bg-gray-50 border border-gray-300 rounded-xl px-3 py-2.5 text-sm font-medium text-gray-800 focus:ring-2 focus:ring-brand-red focus:border-brand-red outline-hidden transition-all"
+                >
+                  <option value="">{t('catalogue.all')}</option>
+                  <option value="R">{t('catalogue.rimTypeStandard')}</option>
+                  <option value="C">{t('catalogue.rimTypeCommercial')}</option>
                 </select>
               </div>
             </div>
@@ -189,10 +209,10 @@ export default function CataloguePage() {
                     {/* Dimension Badge box */}
                     <div className="bg-gray-100/90 border border-gray-200 rounded-xl px-3.5 py-2 text-center min-w-[90px]">
                       <span className="block text-base font-black text-gray-900 leading-tight">
-                        {tyre.width}/{tyre.aspectRatio}
+                        {tyre.aspectRatio != null ? `${tyre.width}/${tyre.aspectRatio}` : tyre.width}
                       </span>
                       <span className="block text-[11px] font-bold text-gray-500 uppercase tracking-wider">
-                        R{tyre.rimDiameter}
+                        R{tyre.rimDiameter}{tyre.rimType === 'C' ? ' C' : ''}
                       </span>
                     </div>
 

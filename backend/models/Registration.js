@@ -14,10 +14,11 @@ const tyreSnapshotSchema = new mongoose.Schema(
     brand:       { type: String, required: true },
     model:       { type: String, required: true },
     width:       { type: Number, required: true },
-    aspectRatio: { type: Number, required: true },
+    aspectRatio: { type: Number, default: null },
     rimDiameter: { type: Number, required: true },
+    rimType:     { type: String, enum: ['R', 'C'], default: 'R' },
     // Pre-formatted string stored for fast display without recomputing
-    dimensions:  { type: String, required: true }, // e.g. "145/70 R13"
+    dimensions:  { type: String, required: true }, // e.g. "145/70 R13" or "185 R14 C"
   },
   { _id: false }
 );
@@ -50,6 +51,13 @@ const registrationSchema = new mongoose.Schema(
       required: [true, 'Phone number is required'],
       trim: true,
       maxlength: [20, 'Phone number must be at most 20 characters'],
+    },
+    quantity: {
+      type: Number,
+      required: [true, 'Quantity is required'],
+      min: [1, 'Quantity must be 1 or 2'],
+      max: [2, 'Quantity must be 1 or 2'],
+      default: 1,
     },
     // Live reference — may become stale if tyre is renamed, hence the snapshot
     tyre: {

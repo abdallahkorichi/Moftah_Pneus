@@ -15,7 +15,7 @@ const Tyre = require('../models/Tyre');
 async function getDashboardStats() {
   const [activePeriod, availableTyresCount, totalTyresCount] = await Promise.all([
     RegistrationPeriod.findOne({ status: 'active' }).populate('openedBy', 'fullName email'),
-    Tyre.countDocuments({ isAvailable: true }),
+    Tyre.countDocuments({ isAvailable: true, quantity: { $gt: 0 } }),
     Tyre.countDocuments(),
   ]);
 

@@ -1,10 +1,11 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 
-export default function TyreVisualPreview({ width, aspectRatio, rimDiameter }) {
+export default function TyreVisualPreview({ width, aspectRatio, rimDiameter, rimType }) {
   const { t } = useTranslation();
 
-  const hasSelection = Boolean(width || aspectRatio || rimDiameter);
+  const hasSelection = Boolean(width || aspectRatio || rimDiameter || rimType);
+  const rimLabel = `R${rimDiameter || '--'}${rimType === 'C' ? ' C' : ''}`;
 
   return (
     <div className="bg-gradient-to-b from-[#182234] to-[#0f172a] rounded-2xl p-6 text-white shadow-xl border border-slate-800 flex flex-col items-center justify-between min-h-[380px]">
@@ -22,7 +23,7 @@ export default function TyreVisualPreview({ width, aspectRatio, rimDiameter }) {
           <div className="w-44 h-44 rounded-full border-4 border-zinc-800 bg-gradient-to-tr from-zinc-950 via-zinc-900 to-zinc-800 flex items-center justify-center relative">
             {/* Tyre marking text along the arc */}
             <div className="absolute top-2 text-[10px] font-mono tracking-widest text-zinc-400 uppercase">
-              {hasSelection ? `${width || '---'} / ${aspectRatio || '--'} R${rimDiameter || '--'}` : 'RADIAL • ALL SEASON'}
+              {hasSelection ? `${width || '---'} / ${aspectRatio || '--'} ${rimLabel}` : 'RADIAL • ALL SEASON'}
             </div>
 
             {/* Rim Wheel */}
@@ -65,7 +66,7 @@ export default function TyreVisualPreview({ width, aspectRatio, rimDiameter }) {
         </div>
         <div className="bg-slate-800/80 border border-slate-700/60 rounded-xl p-2.5 text-center">
           <p className="text-[10px] font-medium text-slate-400 uppercase tracking-wider">{t('catalogue.rimDiameter')}</p>
-          <p className="text-base font-extrabold text-white mt-0.5">{rimDiameter ? `R${rimDiameter}` : '--'}</p>
+          <p className="text-base font-extrabold text-white mt-0.5">{rimDiameter || rimType ? rimLabel : '--'}</p>
         </div>
       </div>
     </div>

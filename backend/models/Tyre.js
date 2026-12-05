@@ -2,18 +2,10 @@
 const mongoose = require('mongoose');
 
 /**
- * Tyre dimensions are stored as three separate numeric fields
- * matching the standard tyre size notation: WIDTH/ASPECT_RATIO R RIM_DIAMETER
- *
- * Example: 145/70 R13
- *   width       = 145  (section width in mm)
- *   aspectRatio = 70   (height as % of width)
- *   rimDiameter = 13   (rim diameter in inches, displayed as R13)
- *
- * Storing them separately enables:
- *   - Dropdown filters (Largeur / Hauteur / Diamètre) as shown in the UI
- *   - Precise search and sorting by any single dimension
- *   - Clean display formatting on both public and admin sides
+ * Tyre dimensions are stored as width, optional aspectRatio, and rimDiameter
+ * matching standard tyre size notation: WIDTH/ASPECT_RATIO R RIM_DIAMETER
+ * or WIDTH R RIM_DIAMETER when aspectRatio is omitted. Commercial C sizes
+ * append " C" after the rim diameter.
  */
 const tyreSchema = new mongoose.Schema(
   {
@@ -40,15 +32,28 @@ const tyreSchema = new mongoose.Schema(
     },
     aspectRatio: {
       type: Number,
-      required: [true, 'Aspect ratio (Hauteur) is required'],
       min: [25, 'Aspect ratio must be at least 25%'],
       max: [95, 'Aspect ratio must be at most 95%'],
+      default: null,
     },
     rimDiameter: {
       type: Number,
       required: [true, 'Rim diameter (Diamètre) is required'],
       min: [10, 'Rim diameter must be at least 10 inches'],
       max: [26, 'Rim diameter must be at most 26 inches'],
+    },
+    rimType: {
+      type: String,
+      enum: ['R', 'C'],
+      default: 'R',
+    },
+
+    // Stock quantity managed by admin (never exposed directly to public)
+    quantity: {
+      type: Number,
+      required: [true, 'Quantity is required'],
+      min: [0, 'Quantity cannot be negative'],
+      default: 0,
     },
 
     description: {
@@ -58,7 +63,7 @@ const tyreSchema = new mongoose.Schema(
       default: '',
     },
 
-    // false = soft-deleted / hidden from public catalogue
+    // false = hidden from public catalogue or automatically set when quantity hits 0
     isAvailable: {
       type: Boolean,
       default: true,
@@ -70,9 +75,18 @@ const tyreSchema = new mongoose.Schema(
 );
 
 // ─── Virtual: formatted dimension string ────────────────────────────────────────
-// e.g. "145/70 R13" – used for display and snapshot; not stored in DB
+// e.g. "145/70 R13", "185 R14", or "185 R14 C"
 tyreSchema.virtual('dimensions').get(function () {
-  return `${this.width}/${this.aspectRatio} R${this.rimDiameter}`;
+  const size = this.aspectRatio != null
+    ? `${this.width}/${this.aspectRatio} R${this.rimDiameter}`
+    : `${this.width} R${this.rimDiameter}`;
+  return `${size}${this.rimType === 'C' ? ' C' : ''}`;
+});
+
+tyreSchema.pre('validate', function () {
+  if (this.rimType === 'C' && (this.rimDiameter < 13 || this.rimDiameter > 17)) {
+    this.invalidate('rimDiameter', 'C rim sizes must be between 13 and 17 inches.');
+  }
 });
 
 // Include virtuals in toJSON / toObject output
@@ -80,15 +94,11 @@ tyreSchema.set('toJSON', { virtuals: true });
 tyreSchema.set('toObject', { virtuals: true });
 
 // ─── Indexes ─────────────────────────────────────────────────────────────────
-// Fast filter for public catalogue
-tyreSchema.index({ isAvailable: 1 });
-// Dimension-based filtering (powers the three dropdowns)
+tyreSchema.index({ isAvailable: 1, quantity: 1 });
 tyreSchema.index({ width: 1 });
 tyreSchema.index({ aspectRatio: 1 });
 tyreSchema.index({ rimDiameter: 1 });
-// Compound for typical "show all 185/65 R15" queries
 tyreSchema.index({ width: 1, aspectRatio: 1, rimDiameter: 1 });
-// Text search by brand and model
 tyreSchema.index({ brand: 'text', model: 'text' });
 
 const Tyre = mongoose.model('Tyre', tyreSchema);

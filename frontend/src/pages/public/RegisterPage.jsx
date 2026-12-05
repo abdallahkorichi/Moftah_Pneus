@@ -28,6 +28,7 @@ export default function RegisterPage() {
   // Form Fields
   const [fullName, setFullName] = useState('');
   const [phoneNumber, setPhoneNumber] = useState('');
+  const [quantity, setQuantity] = useState(1);
 
   // 3-Part Algerian Matricule Inputs
   const [part1, setPart1] = useState(''); // Registration sequential number (up to 6 digits)
@@ -132,6 +133,7 @@ export default function RegisterPage() {
         vehicleRegistration: combinedMatriculeValue,
         phoneNumber,
         tyreId: selectedTyre._id,
+        quantity,
       });
 
       if (res.data?.success) {
@@ -146,6 +148,9 @@ export default function RegisterPage() {
         setErrorMsg(t('register.duplicateMessage'));
       } else if (code === 'NO_ACTIVE_PERIOD') {
         setErrorMsg(t('catalogue.noActivePeriodBanner'));
+      } else if (code === 'ONLY_ONE_REMAINING') {
+        setErrorMsg(t('register.onlyOneRemaining'));
+        setSelectedTyre((prev) => (prev ? { ...prev, onlyOneLeft: true } : prev));
       } else if (code === 'TYRE_UNAVAILABLE') {
         setErrorMsg(t('register.tyreUnavailable'));
       } else if (code === 'RATE_LIMIT_EXCEEDED') {
@@ -185,6 +190,7 @@ export default function RegisterPage() {
           <div className="bg-gray-50 rounded-2xl p-4 text-xs text-gray-500 border border-gray-200 text-start space-y-1">
             <p><span className="font-bold text-gray-700">{t('register.vehicleLabel')}</span> <span className="font-mono font-bold text-gray-900">{submittedMatricule}</span></p>
             <p><span className="font-bold text-gray-700">{t('register.tyreLabel')}</span> {selectedTyre?.brand} {selectedTyre?.model} ({selectedTyre?.dimensions})</p>
+            <p><span className="font-bold text-gray-700">{t('register.qtyResultLabel')}</span> <span className="font-bold text-gray-900">{quantity}</span></p>
           </div>
 
           <Link
@@ -389,6 +395,50 @@ export default function RegisterPage() {
           <p className="text-[11px] text-gray-500">{t('register.matriculeHelp')}</p>
         </div>
 
+        {/* Quantity Selection (1 or 2 only) */}
+        <div className="space-y-2">
+          <label className="block text-xs font-bold text-gray-700 uppercase tracking-wider flex items-center gap-1.5">
+            <Disc3 className="w-4 h-4 text-gray-400" />
+            <span>{t('register.quantityLabel')}</span>
+            <span className="text-red-500">*</span>
+          </label>
+          <div className="grid grid-cols-2 gap-3">
+            {[
+              { value: 1, label: t('register.qtyOne') },
+              { value: 2, label: t('register.qtyTwo') },
+            ].map((opt) => {
+              const active = quantity === opt.value;
+              return (
+                <button
+                  key={opt.value}
+                  type="button"
+                  onClick={() => {
+                    setQuantity(opt.value);
+                    if (errorCode === 'ONLY_ONE_REMAINING') {
+                      setErrorMsg('');
+                      setErrorCode('');
+                    }
+                  }}
+                  className={`py-3 px-4 rounded-xl border text-sm font-bold transition-all cursor-pointer ${
+                    active
+                      ? 'bg-brand-red text-white border-brand-red shadow-sm'
+                      : 'bg-gray-50 text-gray-800 border-gray-300 hover:bg-gray-100'
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              );
+            })}
+          </div>
+
+          {selectedTyre?.onlyOneLeft && quantity === 2 && (
+            <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 flex items-center gap-2 text-xs font-semibold">
+              <AlertTriangle className="w-4 h-4 text-amber-600 flex-shrink-0" />
+              <span>{t('register.onlyOneRemaining')}</span>
+            </div>
+          )}
+        </div>
+
         {/* Phone Number */}
         <div className="space-y-1.5">
           <label className="block text-xs font-bold text-gray-700 uppercase tracking-wider flex items-center gap-1.5">
@@ -410,7 +460,7 @@ export default function RegisterPage() {
         {/* Submit Button */}
         <button
           type="submit"
-          disabled={submitting || !selectedTyre}
+          disabled={submitting || !selectedTyre || (selectedTyre?.onlyOneLeft && quantity === 2)}
           className="w-full py-4 px-6 rounded-xl bg-brand-red hover:bg-brand-red-hover disabled:bg-gray-300 disabled:cursor-not-allowed text-white font-bold text-base shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-2 cursor-pointer"
         >
           {submitting ? (

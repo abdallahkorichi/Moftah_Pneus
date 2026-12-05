@@ -1,6 +1,8 @@
 'use strict';
 const { body, query } = require('express-validator');
 
+const emptyToNull = (val) => (val === '' || val === null || val === undefined ? null : val);
+
 const createTyreRules = [
   body('brand')
     .trim()
@@ -18,13 +20,23 @@ const createTyreRules = [
     .toInt(),
 
   body('aspectRatio')
-    .notEmpty().withMessage('Aspect ratio (Hauteur) is required.')
+    .customSanitizer(emptyToNull)
+    .optional({ values: 'null' })
     .isInt({ min: 25, max: 95 }).withMessage('Aspect ratio must be an integer between 25 and 95.')
     .toInt(),
 
   body('rimDiameter')
     .notEmpty().withMessage('Rim diameter (Diamètre) is required.')
     .isInt({ min: 10, max: 26 }).withMessage('Rim diameter must be an integer between 10 and 26 inches.')
+    .toInt(),
+
+  body('rimType')
+    .optional()
+    .isIn(['R', 'C']).withMessage('Rim type must be R or C.'),
+
+  body('quantity')
+    .notEmpty().withMessage('Quantity is required.')
+    .isInt({ min: 0 }).withMessage('Quantity must be an integer of 0 or greater.')
     .toInt(),
 
   body('description')
@@ -57,13 +69,23 @@ const updateTyreRules = [
     .toInt(),
 
   body('aspectRatio')
-    .optional()
+    .customSanitizer(emptyToNull)
+    .optional({ values: 'null' })
     .isInt({ min: 25, max: 95 }).withMessage('Aspect ratio must be an integer between 25 and 95.')
     .toInt(),
 
   body('rimDiameter')
     .optional()
     .isInt({ min: 10, max: 26 }).withMessage('Rim diameter must be an integer between 10 and 26 inches.')
+    .toInt(),
+
+  body('rimType')
+    .optional()
+    .isIn(['R', 'C']).withMessage('Rim type must be R or C.'),
+
+  body('quantity')
+    .optional()
+    .isInt({ min: 0 }).withMessage('Quantity must be an integer of 0 or greater.')
     .toInt(),
 
   body('description')
@@ -81,6 +103,7 @@ const tyreQueryRules = [
   query('width').optional().isInt({ min: 100, max: 405 }).toInt(),
   query('aspectRatio').optional().isInt({ min: 25, max: 95 }).toInt(),
   query('rimDiameter').optional().isInt({ min: 10, max: 26 }).toInt(),
+  query('rimType').optional().isIn(['R', 'C']),
   query('brand').optional().trim(),
   query('search').optional().trim(),
 ];

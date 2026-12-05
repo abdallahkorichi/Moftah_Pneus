@@ -18,7 +18,9 @@ const { isDuplicateKeyError } = require('../utils/dbErrors');
  *    vehicle submissions in the same period (even under concurrent requests).
  * 5. Tyre snapshot is permanently preserved in the registration.
  */
-async function submitRegistration({ fullName, vehicleRegistration, phoneNumber, tyreId }) {
+async function submitRegistration({ fullName, vehicleRegistration, phoneNumber, tyreId, quantity = 1 }) {
+  const requestedQty = Number(quantity) || 1;
+
   // 1. Check for active period
   const activePeriod = await RegistrationPeriod.findOne({ status: 'active' });
   if (!activePeriod) {
@@ -29,20 +31,8 @@ async function submitRegistration({ fullName, vehicleRegistration, phoneNumber, 
     );
   }
 
-  // 2. Validate selected tyre availability
-  const tyre = await Tyre.findById(tyreId);
-  if (!tyre || !tyre.isAvailable) {
-    throw createError(
-      'The selected tyre model is no longer available.',
-      400,
-      'TYRE_UNAVAILABLE'
-    );
-  }
-
-  // 3. Normalize vehicle registration
+  // 2. Normalize vehicle registration & pre-check duplicate before deducting stock
   const normalizedRegistration = normalizeMatricule(vehicleRegistration);
-
-  // 4. Pre-check for duplicate within the active period
   const existing = await Registration.findOne({
     period: activePeriod._id,
     normalizedRegistration,
@@ -56,24 +46,58 @@ async function submitRegistration({ fullName, vehicleRegistration, phoneNumber, 
     );
   }
 
-  // 5. Build immutable tyre snapshot
+  // 3. Atomically reserve requested quantity (1 or 2) on available tyre
+  const updatedTyre = await Tyre.findOneAndUpdate(
+    { _id: tyreId, isAvailable: true, quantity: { $gte: requestedQty } },
+    { $inc: { quantity: -requestedQty } },
+    { new: true }
+  );
+
+  if (!updatedTyre) {
+    const checkTyre = await Tyre.findById(tyreId);
+    if (checkTyre && checkTyre.isAvailable && checkTyre.quantity === 1 && requestedQty === 2) {
+      throw createError(
+        'Only 1 tyre remaining for this model.',
+        400,
+        'ONLY_ONE_REMAINING'
+      );
+    }
+    throw createError(
+      'The selected tyre model is no longer available.',
+      400,
+      'TYRE_UNAVAILABLE'
+    );
+  }
+
+  // Auto-disable tyre when remaining stock hits 0
+  if (updatedTyre.quantity <= 0) {
+    await Tyre.updateOne(
+      { _id: tyreId, quantity: { $lte: 0 } },
+      { $set: { isAvailable: false } }
+    );
+  }
+
+  // 4. Build immutable tyre snapshot
   const tyreSnapshot = {
-    brand: tyre.brand,
-    model: tyre.model,
-    width: tyre.width,
-    aspectRatio: tyre.aspectRatio,
-    rimDiameter: tyre.rimDiameter,
-    dimensions: tyre.dimensions,
+    brand: updatedTyre.brand,
+    model: updatedTyre.model,
+    width: updatedTyre.width,
+    aspectRatio: updatedTyre.aspectRatio ?? null,
+    rimDiameter: updatedTyre.rimDiameter,
+    rimType: updatedTyre.rimType || 'R',
+    dimensions: updatedTyre.dimensions,
   };
 
-  // 6. Insert record — DB compound unique index guarantees race-condition protection
+  // 5. Insert record — DB compound unique index guarantees race-condition protection.
+  //    Roll back reserved stock if insertion fails (e.g. concurrent duplicate matricule).
   try {
     const registration = await Registration.create({
       fullName: fullName.trim(),
       vehicleRegistration: vehicleRegistration.trim(),
       normalizedRegistration,
       phoneNumber: phoneNumber.trim(),
-      tyre: tyre._id,
+      quantity: requestedQty,
+      tyre: updatedTyre._id,
       tyreSnapshot,
       period: activePeriod._id,
       registeredAt: new Date(),
@@ -81,6 +105,11 @@ async function submitRegistration({ fullName, vehicleRegistration, phoneNumber, 
 
     return registration;
   } catch (err) {
+    await Tyre.findByIdAndUpdate(tyreId, {
+      $inc: { quantity: requestedQty },
+      $set: { isAvailable: true },
+    }).catch((rollbackErr) => console.error('[RegistrationService] Stock rollback error:', rollbackErr.message));
+
     if (isDuplicateKeyError(err)) {
       throw createError(
         'This vehicle is already registered for the current registration period.',
@@ -265,6 +294,7 @@ async function updateRegistration(id, updates = {}, adminId) {
       width: newTyre.width,
       aspectRatio: newTyre.aspectRatio,
       rimDiameter: newTyre.rimDiameter,
+      rimType: newTyre.rimType || 'R',
       dimensions: newTyre.dimensions,
     };
   }

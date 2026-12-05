@@ -381,6 +381,7 @@ export default function PeriodsPage() {
                         <th className="px-4 py-2.5 text-start">{t('admin.colMatricule')}</th>
                         <th className="px-4 py-2.5 text-start">{t('admin.colPhone')}</th>
                         <th className="px-4 py-2.5 text-start">{t('admin.colTyreModel')}</th>
+                        <th className="px-4 py-2.5 text-center">{t('admin.colQuantity')}</th>
                         <th className="px-4 py-2.5 text-end">{t('admin.date')}</th>
                       </tr>
                     </thead>
@@ -400,6 +401,11 @@ export default function PeriodsPage() {
                           <td className="px-4 py-2.5 font-mono">
                             <span className="font-bold text-brand-red" dir="ltr">
                               {reg.tyreSnapshot?.brand} {reg.tyreSnapshot?.dimensions}
+                            </span>
+                          </td>
+                          <td className="px-4 py-2.5 text-center">
+                            <span className="inline-flex items-center justify-center min-w-[24px] h-5 px-1.5 rounded bg-blue-50 text-blue-700 font-mono font-bold">
+                              {reg.quantity || 1}
                             </span>
                           </td>
                           <td className="px-4 py-2.5 text-end text-gray-400 whitespace-nowrap">

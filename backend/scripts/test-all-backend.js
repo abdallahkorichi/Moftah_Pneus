@@ -107,7 +107,7 @@ async function runAllTests() {
   console.log(`[Test Suite] Server started on port ${testPort}. Running all tests...\n`);
 
   const ownerJar = {};
-  let tyre1Id, tyre2Id, period1Id, period2Id, reg1Id, reg2Id, testAdminId;
+  let tyre1Id, tyre2Id, tyreCId, period1Id, period2Id, reg1Id, reg2Id, testAdminId;
 
   try {
     // ══════════════════════════════════════════════════════════════════════════
@@ -150,16 +150,18 @@ async function runAllTests() {
         width: 145,
         aspectRatio: 70,
         rimDiameter: 13,
+        quantity: 30,
         description: 'Fuel-efficient tyre for passenger cars',
       }, ownerJar);
       assert.strictEqual(r.status, 201);
       assert.ok(r.body.data._id);
       assert.strictEqual(r.body.data.dimensions, '145/70 R13');
+      assert.strictEqual(r.body.data.quantity, 30);
       tyre1Id = r.body.data._id;
-      ok('3.1 Admin can create tyre with numeric dimensions (145/70 R13)');
+      ok('3.1 Admin can create tyre with numeric dimensions (145/70 R13) and quantity');
     } catch (e) { fail('3.1 Create Tyre 1', e.message); }
 
-    // 3.2 Create Tyre 2 (155/65 R14)
+    // 3.2 Create Tyre 2 (155/65 R14) & test optional aspectRatio + stock privacy
     try {
       const r = await request('POST', '/api/admin/tyres', {
         brand: 'SEMPERIT',
@@ -167,20 +169,57 @@ async function runAllTests() {
         width: 155,
         aspectRatio: 65,
         rimDiameter: 14,
+        quantity: 1,
       }, ownerJar);
       assert.strictEqual(r.status, 201);
       tyre2Id = r.body.data._id;
-      ok('3.2 Admin can create Tyre 2 (155/65 R14)');
+
+      // Test optional aspectRatio
+      const optRes = await request('POST', '/api/admin/tyres', {
+        brand: 'MICHELIN',
+        model: 'Agilis',
+        width: 185,
+        rimDiameter: 14,
+        quantity: 5,
+      }, ownerJar);
+      assert.strictEqual(optRes.status, 201);
+      assert.strictEqual(optRes.body.data.dimensions, '185 R14');
+      await request('DELETE', `/api/admin/tyres/${optRes.body.data._id}/permanent`, null, ownerJar);
+
+      const cRes = await request('POST', '/api/admin/tyres', {
+        brand: 'MICHELIN',
+        model: 'Agilis C',
+        width: 185,
+        rimDiameter: 14,
+        rimType: 'C',
+        quantity: 5,
+      }, ownerJar);
+      assert.strictEqual(cRes.status, 201);
+      assert.strictEqual(cRes.body.data.dimensions, '185 R14 C');
+      tyreCId = cRes.body.data._id;
+
+      const invalidCRes = await request('POST', '/api/admin/tyres', {
+        brand: 'MICHELIN',
+        model: 'Invalid C',
+        width: 185,
+        rimDiameter: 18,
+        rimType: 'C',
+        quantity: 5,
+      }, ownerJar);
+      assert.strictEqual(invalidCRes.status, 422);
+
+      ok('3.2 Admin creates optional-aspect and C tyres; C sizes are limited to R13–R17');
     } catch (e) { fail('3.2 Create Tyre 2', e.message); }
 
-    // 3.3 Public catalogue listing
+    // 3.3 Public catalogue listing (must hide quantity)
     try {
       const r = await request('GET', '/api/tyres');
       assert.strictEqual(r.status, 200);
       assert.ok(Array.isArray(r.body.data));
-      const hasTyre1 = r.body.data.some((t) => t._id === tyre1Id);
-      assert.ok(hasTyre1, 'Created tyre not found in public catalogue');
-      ok('3.3 Public catalogue lists available tyres');
+      const t1 = r.body.data.find((t) => t._id === tyre1Id);
+      assert.ok(t1, 'Created tyre not found in public catalogue');
+      assert.strictEqual(t1.quantity, undefined, 'Public catalogue must NOT expose stock quantity');
+      ok('3.3 Public catalogue lists available tyres without exposing stock quantity');
     } catch (e) { fail('3.3 Public catalogue', e.message); }
 
     // 3.4 Dimension filter on public catalogue
@@ -191,6 +230,15 @@ async function runAllTests() {
       assert.ok(allMatch && r.body.data.length >= 1, 'Filter did not isolate matching dimensions');
       ok('3.4 Public catalogue filters accurately by width & rimDiameter');
     } catch (e) { fail('3.4 Dimension filter', e.message); }
+
+    // 3.4b Rim type filter isolates C sizes without mixing standard R sizes
+    try {
+      const r = await request('GET', '/api/tyres?rimDiameter=14&rimType=C');
+      assert.strictEqual(r.status, 200);
+      assert.ok(r.body.data.some((t) => t._id === tyreCId), 'Created C tyre not found');
+      assert.ok(r.body.data.every((t) => t.rimDiameter === 14 && t.rimType === 'C'));
+      ok('3.4b Public catalogue filters C rim sizes separately');
+    } catch (e) { fail('3.4b C rim filter', e.message); }
 
     // 3.5 Edit tyre
     try {
@@ -361,6 +409,32 @@ async function runAllTests() {
       assert.deepStrictEqual(statuses, [201, 409], `Expected [201, 409] but got ${JSON.stringify(statuses)}`);
       ok('5.6 Concurrent race-condition test: compound unique index allows exactly one insert and rejects the other (201 & 409)');
     } catch (e) { fail('5.6 Concurrent race test', e.message); }
+
+    // 5.6b Quantity guard: requesting 2 when only 1 remains -> 400 ONLY_ONE_REMAINING; requesting 1 depletes stock & sets isAvailable=false
+    try {
+      const rFail = await request('POST', '/api/registrations', {
+        fullName: 'Stock Limit Tester',
+        vehicleRegistration: '55001-116-16',
+        phoneNumber: '0551234568',
+        tyreId: tyre2Id,
+        quantity: 2,
+      });
+      assert.strictEqual(rFail.status, 400);
+      assert.strictEqual(rFail.body.code, 'ONLY_ONE_REMAINING');
+
+      const rOk = await request('POST', '/api/registrations', {
+        fullName: 'Last Unit Buyer',
+        vehicleRegistration: '55002-116-16',
+        phoneNumber: '0551234569',
+        tyreId: tyre2Id,
+        quantity: 1,
+      });
+      assert.strictEqual(rOk.status, 201);
+
+      const pubAfter = await request('GET', '/api/tyres');
+      assert.strictEqual(pubAfter.body.data.some((t) => t._id === tyre2Id), false, 'Depleted tyre must disappear from public catalogue');
+      ok('5.6b Quantity=1 warning (ONLY_ONE_REMAINING) & auto-unavailable when stock reaches 0');
+    } catch (e) { fail('5.6b Quantity limit & auto-disable', e.message); }
 
     // ══════════════════════════════════════════════════════════════════════════
     // PHASE 6: ADMIN REGISTRATION MANAGEMENT API

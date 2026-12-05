@@ -8,7 +8,7 @@ A modern, responsive, **trilingual (French / Arabic / English)** full-stack web 
 
 ### Public Customer Experience
 * **Multilingual & RTL Ready:** Instant switching between **Français**, **العربية** (full right-to-left layout with Cairo typography), and **English**.
-* **Interactive Tyre Catalogue:** Filter available tyres by exact dimensions (**Width / Largeur**, **Aspect Ratio / Hauteur**, **Rim Diameter / Diamètre**) or search by brand and model, accompanied by a live visual tyre size preview.
+* **Interactive Tyre Catalogue:** Filter available tyres by exact dimensions (**Width / Largeur**, **Aspect Ratio / Hauteur**, **Rim Diameter / Diamètre**) and rim type, including C variants for diameters 13–17, or search by brand and model, accompanied by a live visual tyre size preview.
 * **Algerian Vehicle Registration Form:** 3-part matricule input (`Serial - Year/Type - Wilaya`) with auto-advance, live license plate preview, and Algerian phone number validation — no customer account required.
 * **Duplicate Protection:** Prevents the same vehicle from registering more than once during the same active period.
 * **Dynamic Location & Contact Footer:** Displays shop address, an interactive Google Maps location & direct link, opening/closing hours, owner phone, and email.
